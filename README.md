@@ -75,3 +75,16 @@ The public website is available in Czech and English. / Veřejný web je dostupn
 ## License
 
 MIT. See [LICENSE](LICENSE). Third-party icon assets retain their respective licenses; see `ICON-LICENSES.md`.
+
+
+## Enable GitHub Pages (one-time repository setting)
+
+The public website is deployed by `.github/workflows/pages.yml`. Before the first deployment, a repository administrator must enable the Pages deployment source once:
+
+1. Open [Settings → Pages](https://github.com/akcizur/samsung-tv-custom-app-manager/settings/pages).
+2. Under **Build and deployment → Source**, select **GitHub Actions**.
+3. Return to the [Deploy GitHub Pages workflow](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/pages.yml) and choose **Run workflow** → branch `main`.
+
+The deploy workflow publishes only the static `site/` directory from the versioned source bundle. It does not publish the local manager API or connect to a TV.
+
+The automatic Pages-enablement option is intentionally not used: GitHub's `configure-pages` action requires a separate PAT or GitHub App token for that operation, not the default `GITHUB_TOKEN`.
