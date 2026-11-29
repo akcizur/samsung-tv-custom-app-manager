@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '.source-bundle/READY'
+      - 'releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -26,11 +26,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-      - name: Reassemble source archive
+      - name: Extract source archive
         run: |
-          cat .source-bundle/part-*.txt | base64 --decode > "$RUNNER_TEMP/source.tar.gz"
           mkdir -p "$RUNNER_TEMP/source"
-          tar -xzf "$RUNNER_TEMP/source.tar.gz" -C "$RUNNER_TEMP/source"
+          tar -xzf releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz -C "$RUNNER_TEMP/source"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload website artifact
