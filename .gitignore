@@ -1,0 +1,14 @@
+node_modules/
+data/config.json
+data/packages/*.wgt
+data/workspaces/*/.buildResult/
+data/workspaces/*/build/
+*.log
+*.p12
+*.pfx
+*.pem
+*.key
+*.jks
+*.keystore
+.DS_Store
+Thumbs.db
