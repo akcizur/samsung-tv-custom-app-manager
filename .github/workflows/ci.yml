@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '.source-bundle/READY'
+      - 'releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: [main]
@@ -23,11 +23,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Reassemble source archive
+      - name: Extract source archive
         run: |
-          cat .source-bundle/part-*.txt | base64 --decode > "$RUNNER_TEMP/source.tar.gz"
           mkdir -p "$RUNNER_TEMP/source"
-          tar -xzf "$RUNNER_TEMP/source.tar.gz" -C "$RUNNER_TEMP/source"
+          tar -xzf releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz -C "$RUNNER_TEMP/source"
       - name: Check JavaScript syntax
         working-directory: ${{ runner.temp }}/source/samsung-tv-custom-app-manager
         run: npm run check
