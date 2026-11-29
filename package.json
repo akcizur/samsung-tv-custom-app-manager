@@ -1,0 +1,9 @@
+{
+  "name": "samsung-tv-custom-app-manager",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first Samsung Tizen TV WGT manager for Windows",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server/server.js", "check": "node --check server/server.js && node --check public/app.js && node --check public/icons.js" }
+}
