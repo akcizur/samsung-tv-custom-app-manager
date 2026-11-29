@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets"
+        xmlns:tizen="http://tizen.org/ns/widgets"
+        id="__WIDGET_ID__"
+        version="1.0.0"
+        viewmodes="maximized">
+    <tizen:application id="__APP_ID__"
+                       package="__PACKAGE_ID__"
+                       required_version="5.0" />
+    <content src="index.html" />
+    <name>__APP_NAME__</name>
+    <tizen:profile name="tv-samsung" />
+    <feature name="http://tizen.org/feature/screen.size.all" />
+    <tizen:setting screen-orientation="landscape"
+                   context-menu="disable"
+                   background-support="disable"
+                   encryption="disable"
+                   install-location="auto"
+                   hwkey-event="enable" />
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice" />
+</widget>
