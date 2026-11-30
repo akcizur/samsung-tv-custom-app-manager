@@ -15,9 +15,9 @@ GitHub Pages hosts only the public product website and documentation. The manage
 
 **v0.2.1** — Graphite Liquid Glass dashboard, stricter IP/hostname validation, isolated API smoke tests.
 
-The full baseline source archive is in releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz. The two files under releases/patches apply the v0.2.1 changes. The CI and Pages workflows reconstruct that exact source tree before checking or publishing it.
+The full baseline source archive is in releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz. The v0.2.1 update is reproducibly applied by scripts/apply-v0.2.1.mjs using the smoke test source in releases/patches/. CI and Pages reconstruct that exact source tree before checking or publishing it.
 
-For a ready-to-run Windows download, use the complete **v0.2.1 ZIP** attached in this conversation. The repository archive + patches are also reproducible using Git Bash / patch; see SOURCE.md.
+For a ready-to-run Windows download, use the complete **v0.2.1 ZIP** attached in this conversation. The repository archive + update script are also reproducible; see SOURCE.md.
 
 ## Features
 
@@ -56,7 +56,8 @@ The initial target is Samsung UE50RU7092, model family 2019, Tizen 5.0. This is 
 
 - .github/workflows/ — CI and GitHub Pages deployment
 - docs/ — repository setup and architecture notes
-- releases/ — versioned source archive and incremental release patches
+- releases/ — versioned source baseline and smoke-test update
+- scripts/ — reproducible source update helper
 
 ## Security and privacy
 
