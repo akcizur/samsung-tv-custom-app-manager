@@ -1,28 +1,30 @@
 # Versioned source reconstruction
 
-## Baseline + v0.2.1 patches
+## Baseline + v0.2.1 update
 
 The repository keeps the original complete source baseline in:
 
 releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz
 
-The v0.2.1 changes are stored as two reviewable unified-diff patch files:
+The v0.2.1 update is applied by the Node.js helper:
 
-- releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-01.patch
-- releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-02.patch
+scripts/apply-v0.2.1.mjs
 
-The workflow reconstructs the release in a temporary directory, applies both patches with patch -p1, runs npm run check and npm test, and publishes only site/ to GitHub Pages.
+The smoke-test source is stored in:
 
-## Reconstruct locally (Git Bash)
+releases/patches/smoke-test-v0.2.1.mjs
 
-From the repository root:
+The helper updates the version, applies strict IP/hostname validation, updates the dashboard version label and documentation, and copies the smoke-test file into the extracted source tree.
+
+## Reconstruct locally
+
+From the repository root, using Node.js 20 or newer:
 
 ~~~bash
 mkdir -p .build
 tar -xzf releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz -C .build
+node scripts/apply-v0.2.1.mjs .build/samsung-tv-custom-app-manager releases/patches/smoke-test-v0.2.1.mjs
 cd .build/samsung-tv-custom-app-manager
-patch --no-backup-if-mismatch --forward -p1 -i ../../releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-01.patch
-patch --no-backup-if-mismatch --forward -p1 -i ../../releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-02.patch
 npm run check
 npm test
 ~~~
