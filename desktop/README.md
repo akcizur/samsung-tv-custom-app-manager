@@ -33,7 +33,7 @@ npm test
 npm start
 ```
 
-Build both Windows deliverables:
+Build the Windows installer (portable build is available separately):
 
 ```powershell
 npm run dist:win
@@ -41,7 +41,8 @@ npm run dist:win
 
 Outputs in `dist/`:
 - `Samsung TV Manager-0.4.2-x64.exe` — Windows installer
-- `Samsung TV Manager-0.4.2-portable.exe` — portable executable
+
+Optional portable build: `npm run dist:portable`
 
 ## Target device
 

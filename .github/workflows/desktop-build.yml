@@ -24,7 +24,7 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,22 +62,20 @@ jobs:
           if ($testText -notmatch '(?m)^1\.\.14$') {
             throw "Expected exactly 14 discovered tests; the TAP summary was missing or had another count."
           }
-      - name: Build installer and portable EXE
+      - name: Build Windows installer
         working-directory: desktop
         run: npm run dist:win
-      - name: Verify executable outputs
+      - name: Verify installer
         shell: pwsh
         run: |
           $files = @(Get-ChildItem 'desktop/dist/*.exe' -File)
-          if ($files.Count -ne 2) { throw "Expected installer and portable EXE, found $($files.Count)." }
-          foreach ($file in $files) {
-            if ($file.Length -lt 5000000) { throw "Suspiciously small executable: $($file.Name)" }
-            Write-Host "$($file.Name): $($file.Length) bytes"
-          }
-      - name: Upload Windows executables
+          if ($files.Count -ne 1) { throw "Expected exactly one Windows installer, found $($files.Count)." }
+          if ($files[0].Length -lt 5000000) { throw "Suspiciously small installer: $($files[0].Name)" }
+          Write-Host "$($files[0].Name): $($files[0].Length) bytes"
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: samsung-tv-manager-windows-v0.4.2
+          name: samsung-tv-manager-installer-windows-v0.4.2
           path: desktop/dist/*.exe
           if-no-files-found: error
           retention-days: 30

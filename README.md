@@ -22,7 +22,7 @@ GitHub Pages hosts the public website and documentation. Desktop tools run local
 - Editable source: [desktop/](desktop/) — Electron main process, sandboxed preload, UI, network discovery, SDB integration and tests.
 - Build instructions: [desktop/README.md](desktop/README.md)
 - Build workflow: [Desktop Windows Build](.github/workflows/desktop-build.yml)
-- The workflow verifies the source archive, requires exactly 12 discovered passing tests, and creates both a Windows installer and a portable EXE.
+- The workflow verifies the source archive, requires exactly 12 discovered passing tests, and creates a verified Windows installer EXE.
 - Download the latest successful artifact from [Actions → Desktop Windows Build](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/desktop-build.yml).
 
 ## Web/SDB manager features

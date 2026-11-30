@@ -8,8 +8,9 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "dist:win": "electron-builder --win nsis portable --x64 --publish never",
-    "dist:dir": "electron-builder --dir"
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:dir": "electron-builder --dir",
+    "dist:portable": "electron-builder --win portable --x64 --publish never"
   },
   "dependencies": {
     "ws": "8.23.1"
