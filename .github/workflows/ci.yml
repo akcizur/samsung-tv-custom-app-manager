@@ -6,6 +6,7 @@ on:
     paths:
       - 'releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz'
       - 'releases/patches/**'
+      - 'scripts/apply-v0.2.1.mjs'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: [main]
@@ -28,11 +29,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/source"
           tar -xzf releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz -C "$RUNNER_TEMP/source"
-      - name: Apply v0.2.1 patches
-        working-directory: ${{ runner.temp }}/source/samsung-tv-custom-app-manager
-        run: |
-          patch --no-backup-if-mismatch --forward -p1 -i "$GITHUB_WORKSPACE/releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-01.patch"
-          patch --no-backup-if-mismatch --forward -p1 -i "$GITHUB_WORKSPACE/releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-02.patch"
+      - name: Apply v0.2.1 source update
+        run: node scripts/apply-v0.2.1.mjs "$RUNNER_TEMP/source/samsung-tv-custom-app-manager" "$GITHUB_WORKSPACE/releases/patches/smoke-test-v0.2.1.mjs"
       - name: Check JavaScript syntax
         working-directory: ${{ runner.temp }}/source/samsung-tv-custom-app-manager
         run: npm run check
