@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Samsung TV Manager</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="module" src="./renderer.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div>
+          <div class="eyebrow" data-i18n="brandEyebrow">DEVICE CONTROL / TIZEN</div>
+          <div class="brand-name">Samsung TV Manager</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="status-pill" id="connectionStatus"><span class="status-dot"></span><span data-i18n="offline">Odpojeno</span></div>
+        <button class="pill-button subtle" id="languageToggle" type="button">EN</button>
+        <div class="version" id="appVersion">v0.4.0</div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="column left-column">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow" data-i18n="deviceHeading">ZAŘÍZENÍ</div>
+            <h1 data-i18n="connectTitle">Připojit televizor</h1>
+          </div>
+          <span class="micro-label">01 / 02</span>
+        </div>
+
+        <section class="surface connection-surface">
+          <label for="tvIp" class="field-label" data-i18n="ipLabel">IP adresa televizoru</label>
+          <div class="connect-row">
+            <input id="tvIp" class="text-input" type="text" inputmode="url" autocomplete="off" placeholder="Automatické hledání v lokální síti" spellcheck="false" />
+            <button id="probeButton" class="pill-button secondary" type="button" data-i18n="check">Ověřit</button>
+          </div>
+          <div class="button-row discovery-row">
+            <button id="discoverButton" class="pill-button secondary" type="button" data-i18n="discover">Najít TV automaticky</button>
+            <span class="micro-label" id="discoveryStatus" data-i18n="autoReady">AUTO DISCOVERY READY</span>
+          </div>
+          <select id="discoveredTvs" class="text-input full-input" hidden aria-label="Nalezené televizory"><option value="">—</option></select>
+          <div class="device-meta" id="deviceMeta"><span data-i18n="notChecked">Zatím neověřeno</span></div>
+          <div class="button-row">
+            <button id="connectButton" class="pill-button primary" type="button" data-i18n="pairConnect">Spárovat / připojit</button>
+            <button id="disconnectButton" class="pill-button secondary" type="button" disabled data-i18n="disconnect">Odpojit</button>
+          </div>
+          <div class="helper-text" data-i18n="pairHelp">Při prvním připojení potvrď povolení ovládání na obrazovce televizoru.</div>
+        </section>
+
+        <section class="surface saved-surface">
+          <div class="surface-heading">
+            <div>
+              <div class="eyebrow" data-i18n="savedDevices">ULOŽENÁ ZAŘÍZENÍ</div>
+              <h2 data-i18n="knownTvs">Známé televizory</h2>
+            </div>
+            <button class="circle-button small" id="refreshDevices" type="button" aria-label="Refresh" title="Refresh">↻</button>
+          </div>
+          <div id="savedDevices" class="saved-list"><div class="empty-state" data-i18n="noDevices">Zatím žádná uložená TV.</div></div>
+        </section>
+
+        <section class="surface remote-surface">
+          <div class="surface-heading">
+            <div>
+              <div class="eyebrow" data-i18n="remoteLabel">REMOTE API / 8002</div>
+              <h2 data-i18n="remoteTitle">Dálkový ovladač</h2>
+            </div>
+            <span class="micro-label" id="remoteState">NOT CONNECTED</span>
+          </div>
+          <div class="remote-layout">
+            <div class="dpad" aria-label="Directional pad">
+              <button class="circle-button dpad-up" data-key="up" type="button" aria-label="Up">↑</button>
+              <button class="circle-button dpad-left" data-key="left" type="button" aria-label="Left">←</button>
+              <button class="circle-button dpad-ok" data-key="ok" type="button" data-i18n="ok">OK</button>
+              <button class="circle-button dpad-right" data-key="right" type="button" aria-label="Right">→</button>
+              <button class="circle-button dpad-down" data-key="down" type="button" aria-label="Down">↓</button>
+            </div>
+            <div class="remote-side">
+              <button class="circle-button icon-circle" data-key="home" type="button" title="Home" aria-label="Home">⌂</button>
+              <button class="circle-button icon-circle" data-key="back" type="button" title="Back" aria-label="Back">↶</button>
+              <button class="circle-button icon-circle" data-key="menu" type="button" title="Menu" aria-label="Menu">⋯</button>
+              <button class="circle-button icon-circle power" data-key="power" type="button" title="Power" aria-label="Power">⏻</button>
+            </div>
+          </div>
+          <div class="remote-actions">
+            <div class="remote-group">
+              <div class="eyebrow" data-i18n="volume">HLASITOST</div>
+              <div class="button-row compact">
+                <button class="pill-button secondary" data-key="volDown" type="button">− VOL</button>
+                <button class="pill-button secondary" data-key="mute" type="button">MUTE</button>
+                <button class="pill-button secondary" data-key="volUp" type="button">+ VOL</button>
+              </div>
+            </div>
+            <div class="remote-group">
+              <div class="eyebrow" data-i18n="channels">KANÁLY</div>
+              <div class="button-row compact">
+                <button class="pill-button secondary" data-key="chDown" type="button">− CH</button>
+                <button class="pill-button secondary" data-key="chUp" type="button">+ CH</button>
+              </div>
+            </div>
+          </div>
+          <div class="helper-text" data-i18n="remoteHint">Povely fungují po spárování v lokální síti. Některé klávesy závisí na firmware TV.</div>
+        </section>
+      </section>
+
+      <section class="column right-column">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow" data-i18n="developerHeading">VÝVOJÁŘSKÉ NÁSTROJE</div>
+            <h1 data-i18n="developerTitle">Správa aplikací</h1>
+          </div>
+          <span class="micro-label">SDB / 26101</span>
+        </div>
+
+        <section class="surface developer-surface">
+          <div class="surface-heading">
+            <div>
+              <div class="eyebrow" data-i18n="sdkStatus">SDK STATUS</div>
+              <h2 data-i18n="toolchain">Tizen toolchain</h2>
+            </div>
+            <button class="pill-button secondary small-pill" id="checkTools" type="button" data-i18n="detect">Detekovat</button>
+          </div>
+          <div class="tool-status-grid">
+            <div class="tool-status"><span class="status-dot" id="sdbDot"></span><div><strong>SDB</strong><small id="sdbPath">Not detected</small></div></div>
+            <div class="tool-status"><span class="status-dot" id="tizenDot"></span><div><strong>Tizen CLI</strong><small id="tizenPath">Not detected</small></div></div>
+          </div>
+          <div class="connect-row sdb-row">
+            <input id="sdbIp" class="text-input" type="text" inputmode="url" autocomplete="off" placeholder="TV IP / 192.168.1.25" spellcheck="false" />
+            <button id="sdbConnect" class="pill-button secondary" type="button" data-i18n="sdbConnect">SDB connect</button>
+          </div>
+          <div class="device-select-row">
+            <label for="sdbDevice" class="field-label" data-i18n="deviceSerial">Připojené zařízení</label>
+            <select id="sdbDevice" class="text-input select-input"><option value="">—</option></select>
+            <button id="refreshSdb" class="circle-button small" type="button" title="Refresh" aria-label="Refresh">↻</button>
+          </div>
+          <div class="helper-text" data-i18n="developerModeHint">Developer Mode musí být povolený v Apps na TV. Do pole Developer IP zadej IP adresu tohoto počítače.</div>
+        </section>
+
+        <section class="surface app-surface">
+          <div class="surface-heading">
+            <div>
+              <div class="eyebrow" data-i18n="packageManager">WGT PACKAGE MANAGER</div>
+              <h2 data-i18n="installWgt">Instalace balíčku</h2>
+            </div>
+            <span class="micro-label">.WGT</span>
+          </div>
+          <div class="file-picker-row">
+            <input id="wgtPath" class="text-input file-input" type="text" readonly placeholder="Vyber .wgt soubor…" data-i18n-placeholder="chooseWgt" />
+            <button id="chooseWgt" class="pill-button secondary" type="button" data-i18n="browse">Vybrat</button>
+          </div>
+          <button id="installWgt" class="pill-button primary wide-button" type="button" data-i18n="install">Instalovat do TV</button>
+          <div class="divider"></div>
+          <label for="appId" class="field-label" data-i18n="appIdLabel">Application ID</label>
+          <input id="appId" class="text-input full-input" type="text" placeholder="author.appname" autocomplete="off" spellcheck="false" />
+          <div class="button-row">
+            <button id="runApp" class="pill-button secondary" type="button" data-i18n="launch">Spustit</button>
+            <button id="uninstallApp" class="pill-button danger" type="button" data-i18n="uninstall">Odinstalovat</button>
+            <button id="listApps" class="pill-button subtle" type="button" data-i18n="listApps">Výpis aplikací</button>
+          </div>
+          <pre id="appOutput" class="output-panel" aria-live="polite">SDB output / ready</pre>
+        </section>
+
+        <section class="surface setup-surface">
+          <div class="eyebrow" data-i18n="firstSetup">PRVNÍ NASTAVENÍ</div>
+          <h2 data-i18n="developerSetup">Aktivace Developer Mode</h2>
+          <ol class="setup-steps">
+            <li data-i18n="setupStep1">TV → Apps → rychle zadej 12345.</li>
+            <li data-i18n="setupStep2">Zapni Developer Mode a zadej IPv4 tohoto PC.</li>
+            <li data-i18n="setupStep3">Restartuj TV a povol připojení při prvním SDB požadavku.</li>
+            <li data-i18n="setupStep4">V aplikaci spusť SDB connect na IP televizoru.</li>
+          </ol>
+          <div class="helper-text" data-i18n="limitsHint">Aplikace nepovoluje root přístup ani přímou změnu uzavřených servisních nastavení.</div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <span>LOCAL NETWORK ONLY</span>
+      <span data-i18n="footerSecurity">Párovací token je ukládán pomocí Windows secure storage.</span>
+      <span>AKCIZUR / SAMSUNG TV MANAGER</span>
+    </footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
