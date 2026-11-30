@@ -19,7 +19,7 @@ test('sandboxed preload is a plain CommonJS script supported by Electron 45', as
 test('preload exposes the automatic discovery and network diagnostics bridge', async () => {
   const preload = await readFile(path.join(root, 'src/preload.js'), 'utf8');
   assert.match(preload, /discoverTvs:\s*\(\)\s*=>\s*ipcRenderer\.invoke\(['"]tv:discover['"]\)/);
-  assert.match(preload, /getNetworkInfo:\s*\(\)\s*=>\s*ipcRenderer\.invoke\(['"]network:info['"]\)/);
+  assert.match(preload, /getNetworkInfo:\s*\(targetHost = ''\)\s*=>\s*ipcRenderer\.invoke\(['"]network:info['"],\s*targetHost\)/);
 });
 
 
