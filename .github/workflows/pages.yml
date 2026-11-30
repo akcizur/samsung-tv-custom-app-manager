@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz'
+      - 'releases/patches/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -26,10 +27,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-      - name: Extract source archive
+      - name: Extract source baseline
         run: |
           mkdir -p "$RUNNER_TEMP/source"
           tar -xzf releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz -C "$RUNNER_TEMP/source"
+      - name: Apply v0.2.1 patches
+        working-directory: ${{ runner.temp }}/source/samsung-tv-custom-app-manager
+        run: |
+          patch --no-backup-if-mismatch --forward -p1 -i "$GITHUB_WORKSPACE/releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-01.patch"
+          patch --no-backup-if-mismatch --forward -p1 -i "$GITHUB_WORKSPACE/releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-02.patch"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload website artifact
