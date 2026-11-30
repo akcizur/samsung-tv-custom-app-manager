@@ -4,62 +4,93 @@ on:
   push:
     branches: [main]
     paths:
-      - 'desktop/source-v0.4.0.tar.gz.b64.part*'
+      - 'desktop/source-v0.4.1.tar.gz.b64.part*'
       - 'desktop/README.md'
       - 'scripts/restore-desktop-source.mjs'
       - '.github/workflows/desktop-build.yml'
   pull_request:
     paths:
-      - 'desktop/source-v0.4.0.tar.gz.b64.part*'
+      - 'desktop/source-v0.4.1.tar.gz.b64.part*'
       - 'desktop/README.md'
       - 'scripts/restore-desktop-source.mjs'
       - '.github/workflows/desktop-build.yml'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Restore and verify desktop source archive
+      - name: Restore and verify v0.4.1 source
         run: node scripts/restore-desktop-source.mjs
       - name: Extract verified source
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          & tar -tzf 'desktop/source-v0.4.0.tar.gz' | Out-Null
-          if ($LASTEXITCODE -ne 0) {
-            throw "Desktop source TAR integrity validation failed."
-          }
-          & tar -xzf 'desktop/source-v0.4.0.tar.gz' -C 'desktop'
-          if ($LASTEXITCODE -ne 0) {
-            throw "Failed to extract the verified desktop source archive."
-          }
-          if (-not (Test-Path 'desktop/package.json') -or -not (Test-Path 'desktop/test/remote-client.test.js')) {
-            throw "Desktop source extraction is incomplete."
+          & tar -tzf 'desktop/source-v0.4.1.tar.gz' | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Verified archive failed TAR integrity check." }
+          & tar -xzf 'desktop/source-v0.4.1.tar.gz' -C 'desktop'
+          if ($LASTEXITCODE -ne 0) { throw "Failed to extract v0.4.1 source." }
+          if (-not (Test-Path 'desktop/src/preload.js') -or -not (Test-Path 'desktop/test/preload.test.js')) {
+            throw "Required v0.4.1 source files are missing."
           }
       - name: Install dependencies
         working-directory: desktop
         run: npm install --no-audit --no-fund
-      - name: Unit tests (must discover tests)
+      - name: Unit tests (exactly 12 expected)
         working-directory: desktop
-        run: npm test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $testOutput = & npm test -- --test-reporter=tap 2>&1
+          $exitCode = $LASTEXITCODE
+          $testOutput | ForEach-Object { Write-Host $_ }
+          if ($exitCode -ne 0) { throw "Unit tests failed with exit code $exitCode." }
+          $testText = $testOutput -join "`n"
+          if ($testText -notmatch '(?m)^1\.\.12$') {
+            throw "Expected exactly 12 discovered tests; the TAP summary was missing or had another count."
+          }
+      - name: Commit unpacked editable source to main
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add desktop/.gitignore desktop/README.md desktop/package.json desktop/src desktop/test
+          if (git diff --cached --quiet) {
+            Write-Host "Editable source is already expanded in the repository."
+          } else {
+            git commit -m "Add editable Samsung TV Manager v0.4.1 source"
+            git push origin HEAD:main
+          }
       - name: Build installer and portable EXE
         working-directory: desktop
         run: npm run dist:win
+      - name: Verify executable outputs
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem 'desktop/dist/*.exe' -File)
+          if ($files.Count -ne 2) { throw "Expected installer and portable EXE, found $($files.Count)." }
+          foreach ($file in $files) {
+            if ($file.Length -lt 5000000) { throw "Suspiciously small executable: $($file.Name)" }
+            Write-Host "$($file.Name): $($file.Length) bytes"
+          }
       - name: Upload Windows executables
         uses: actions/upload-artifact@v4
         with:
-          name: samsung-tv-manager-windows-v0.4.0
+          name: samsung-tv-manager-windows-v0.4.1
           path: desktop/dist/*.exe
           if-no-files-found: error
           retention-days: 30
