@@ -1,37 +1,28 @@
-# Samsung TV Manager — Desktop v0.4.1
+# Samsung TV Manager — Desktop v0.4.2
 
-Windows desktop companion for Samsung Tizen TVs. The repository contains the complete editable Electron source in `desktop/` alongside the existing web/SDB manager.
+Windows desktop companion for Samsung Tizen TVs. The complete editable Electron source is stored directly in this folder.
 
-## What the app handles automatically
+## Startup automation
 
-- On startup, reconnects to the most recently used TV when it is reachable.
-- If no saved TV is available, searches the local private IPv4 subnet and SSDP announcements for Samsung TVs.
-- Fills the TV address automatically and starts the Samsung Remote API connection when exactly one TV is found.
-- Detects the local PC IPv4 address for Samsung Developer Mode setup.
-- Detects installed SDB and Tizen CLI tools, then attempts SDB connection after the TV is connected.
-- Stores approved pairing tokens encrypted using Windows-backed Electron `safeStorage`.
+- Detects local PC IPv4 addresses for Samsung Developer Mode setup.
+- Searches the local private network for Samsung TVs using SSDP and bounded IPv4 probes.
+- Reconnects to the last saved TV when it is reachable.
+- Automatically starts Samsung Remote API pairing when one TV is found.
+- If more than one TV is found, presents a device selector instead of connecting to an arbitrary device.
+- Detects SDB and Tizen CLI installations, attempts SDB connection after TV discovery and refreshes the connected-device list.
+- Stores approved Samsung pairing tokens with Windows secure storage.
+
+The first Samsung pairing still requires approval on the TV screen. Developer Mode must be enabled on the TV for SDB and app installation; no desktop app can safely or legitimately bypass those TV-side controls.
 
 ## Features
 
-- Samsung Remote Control WebSocket on port `8002` (`wss://`): navigation, OK, Back, Home, Menu, Source, Volume, Mute, Channel, playback and Power.
-- TV diagnostic probe through `/api/v2/`.
-- Local network discovery using SSDP and bounded IPv4 subnet probing.
-- Tizen CLI / SDB detection, `sdb connect`, device list, WGT installation, app launch, uninstall and app list.
-- Czech and English interface, local-only operation, no cloud account or telemetry.
+- Samsung Remote API WebSocket on port 8002: navigation, OK, Back, Home, Menu, Source, volume, mute, channel, playback and standby keys.
+- Local network discovery with private IPv4 subnet bounds.
+- SDB/Tizen CLI detection, connect, device list, WGT installation, app launch/uninstall and app inventory request.
+- Czech and English UI with a dark graphite liquid-glass design.
+- All buttons are pill-shaped or circular.
 
-## Compatibility
-
-Target device: Samsung UE50RU7092, 2019, Tizen 5.0. Remote control requires the TV and computer to be on the same local network. First remote pairing requires approval on the TV screen. The desktop app does not bypass this TV-side permission.
-
-| Channel | Port | Purpose |
-|---|---:|---|
-| Samsung Remote API | 8002/TLS WebSocket | Remote-control commands and pairing |
-| TV device information | 8001/HTTP | Discovery and diagnostics |
-| SDB | 26101/TCP | Developer-mode device connection |
-
-The TV may use a self-signed certificate for its local secure WebSocket. The app allows that certificate for the explicitly discovered/user-selected local TV connection. Use a trusted private LAN; do not expose TV ports to the Internet.
-
-## Run from source
+## Build and run
 
 Requirements: Windows 10/11 x64, Node.js 24 and npm.
 
@@ -42,40 +33,28 @@ npm test
 npm start
 ```
 
-## Build Windows EXE
+Build both Windows deliverables:
 
 ```powershell
-npm install
-npm test
 npm run dist:win
 ```
 
 Outputs in `dist/`:
+- `Samsung TV Manager-0.4.2-x64.exe` — Windows installer
+- `Samsung TV Manager-0.4.2-portable.exe` — portable executable
 
-- `Samsung TV Manager-0.4.1-x64.exe` — NSIS installer
-- `Samsung TV Manager-0.4.1-portable.exe` — portable executable
+## Target device
 
-GitHub Actions also builds both files and publishes them as a workflow artifact.
+Initial target: Samsung UE50RU7092, 2019, Tizen 5.0. Remote control requires the PC and TV on the same local network. First pairing requires on-screen approval. App installation additionally requires Developer Mode, Samsung Tizen Studio/TV Extension and an authorized signing certificate. Physical verification on the target TV is still required.
 
-## Developer Mode / app installation
+## Security
 
-Remote control and developer access are separate features. For application installation, Samsung requires a one-time TV-side setup:
-
-1. Open **Apps** on the TV and enter `12345` on the remote.
-2. Enable **Developer Mode** and enter the PC IPv4 address displayed in the desktop app.
-3. Restart the TV.
-4. Allow the first SDB connection/installation prompt on the TV where requested.
-5. Install Tizen Studio with the Samsung TV Extension and a valid certificate profile. The app detects existing tools; it does not silently accept SDK licences or manufacture signing credentials.
-
-After this one-time setup, the app automatically attempts SDB connection when the TV is connected. Select a signed `.wgt` package to install it.
-
-## Security and limitations
-
-- TV-side pairing approval and Developer Mode cannot be silently enabled by a third-party desktop app.
-- Tizen Studio and a valid signing certificate profile are required for WGT installation.
-- The app does not provide root access, bypass app signatures, or modify hidden service menus.
-- Power and some key codes can be firmware-dependent. Power-on from full shutdown is not guaranteed.
-- First physical pairing and WGT installation still need testing on the target TV.
+- The renderer has context isolation enabled, Node integration disabled and sandbox enabled.
+- The preload is a plain CommonJS script supported by Electron's sandboxed preload environment.
+- Only allow-listed IPC methods are exposed through contextBridge.
+- Pairing tokens are encrypted by Windows secure storage.
+- The TV uses a self-signed local certificate on the Remote API; use a trusted private LAN and never expose TV ports to the Internet.
+- The application does not root, unlock, patch or flash TV firmware and does not bypass package signing.
 
 ## Development
 
@@ -84,4 +63,4 @@ npm test
 npm start
 ```
 
-Main process: `src/main.js` and `src/lib/`. Sandboxed CommonJS preload bridge: `src/preload.js`. UI: `src/ui/`. Tests: `test/`.
+Main process: `src/main.js` and `src/lib/`. Sandboxed CommonJS preload: `src/preload.js`. UI: `src/ui/`. Tests: `test/`.

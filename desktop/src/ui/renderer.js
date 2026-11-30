@@ -166,7 +166,8 @@ async function updateNetworkInfo() {
     $('#pcAddress').textContent = address ? `IP tohoto počítače pro Developer Mode: ${address}` : 'IP počítače se nepodařilo zjistit.';
     if (address) $('#pcAddress').dataset.ip = address;
   } catch (error) {
-    $('#pcAddress').textContent = error.message;
+    const addressEl = $('#pcAddress');
+    if (addressEl) addressEl.textContent = error.message;
   }
 }
 
@@ -181,7 +182,7 @@ async function autoSdbConnect(host) {
     await refreshSdbDevices();
   } catch (error) {
     // Remote control remains usable when Developer Mode is not enabled on the TV.
-    $('#appOutput').textContent = `Automatické SDB připojení: ${error.message}\n\nPro správu aplikací zapni Developer Mode v Apps na televizoru a nastav IP tohoto PC: ${$('#pcAddress').dataset.ip || 'nezjištěna'}.`;
+    $('#appOutput').textContent = `Automatické SDB připojení: ${error.message}\n\nPro správu aplikací zapni Developer Mode v Apps na televizoru a nastav IP tohoto PC: ${$('#pcAddress')?.dataset?.ip || 'nezjištěna'}.`;
   }
 }
 

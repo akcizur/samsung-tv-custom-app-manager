@@ -15,7 +15,7 @@ GitHub Pages hosts the public website and documentation. Desktop tools run local
 
 **Web/SDB manager v0.2.1** — Graphite Liquid Glass dashboard, stricter IP/hostname validation and isolated API smoke tests.
 
-**Windows desktop manager v0.4.1** — Electron companion with a repaired sandboxed preload bridge, automatic Samsung TV discovery, local PC address detection, saved-TV reconnect and SDB auto-connect.
+**Windows desktop manager v0.4.2** — Electron companion with a repaired sandboxed preload bridge, automatic Samsung TV discovery, local PC address detection, saved-TV reconnect and SDB auto-connect.
 
 ### Desktop source and Windows EXE
 

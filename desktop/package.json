@@ -1,8 +1,8 @@
 {
   "name": "samsung-tv-manager",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
-  "description": "Windows desktop companion for Samsung Tizen TVs: remote control, pairing and developer app management.",
+  "description": "Windows desktop companion for Samsung Tizen TVs: automatic local discovery, remote pairing and developer app management.",
   "type": "module",
   "main": "src/main.js",
   "scripts": {

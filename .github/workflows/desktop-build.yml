@@ -4,20 +4,22 @@ on:
   push:
     branches: [main]
     paths:
-      - 'desktop/source-v0.4.1.tar.gz.b64.part*'
+      - 'desktop/src/**'
+      - 'desktop/test/**'
+      - 'desktop/package.json'
       - 'desktop/README.md'
-      - 'scripts/restore-desktop-source.mjs'
       - '.github/workflows/desktop-build.yml'
   pull_request:
     paths:
-      - 'desktop/source-v0.4.1.tar.gz.b64.part*'
+      - 'desktop/src/**'
+      - 'desktop/test/**'
+      - 'desktop/package.json'
       - 'desktop/README.md'
-      - 'scripts/restore-desktop-source.mjs'
       - '.github/workflows/desktop-build.yml'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-windows:
@@ -26,29 +28,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Restore and verify v0.4.1 source
-        run: node scripts/restore-desktop-source.mjs
-      - name: Extract verified source
+      - name: Verify source files
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          & tar -tzf 'desktop/source-v0.4.1.tar.gz' | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "Verified archive failed TAR integrity check." }
-          & tar -xzf 'desktop/source-v0.4.1.tar.gz' -C 'desktop'
-          if ($LASTEXITCODE -ne 0) { throw "Failed to extract v0.4.1 source." }
-          if (-not (Test-Path 'desktop/src/preload.js') -or -not (Test-Path 'desktop/test/preload.test.js')) {
-            throw "Required v0.4.1 source files are missing."
+          $required = @(
+            'desktop/package.json',
+            'desktop/src/main.js',
+            'desktop/src/preload.js',
+            'desktop/src/ui/index.html',
+            'desktop/src/ui/renderer.js',
+            'desktop/test/ui-contract.test.js'
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) { throw "Required app source file is missing: $file" }
           }
       - name: Install dependencies
         working-directory: desktop
         run: npm install --no-audit --no-fund
-      - name: Unit tests (exactly 12 expected)
+      - name: Unit tests (exactly 14 expected)
         working-directory: desktop
         shell: pwsh
         run: |
@@ -58,22 +59,8 @@ jobs:
           $testOutput | ForEach-Object { Write-Host $_ }
           if ($exitCode -ne 0) { throw "Unit tests failed with exit code $exitCode." }
           $testText = $testOutput -join "`n"
-          if ($testText -notmatch '(?m)^1\.\.12$') {
-            throw "Expected exactly 12 discovered tests; the TAP summary was missing or had another count."
-          }
-      - name: Commit unpacked editable source to main
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add desktop/.gitignore desktop/README.md desktop/package.json desktop/src desktop/test
-          if (git diff --cached --quiet) {
-            Write-Host "Editable source is already expanded in the repository."
-          } else {
-            git commit -m "Add editable Samsung TV Manager v0.4.1 source"
-            git push origin HEAD:main
+          if ($testText -notmatch '(?m)^1\.\.14$') {
+            throw "Expected exactly 14 discovered tests; the TAP summary was missing or had another count."
           }
       - name: Build installer and portable EXE
         working-directory: desktop
@@ -90,7 +77,7 @@ jobs:
       - name: Upload Windows executables
         uses: actions/upload-artifact@v4
         with:
-          name: samsung-tv-manager-windows-v0.4.1
+          name: samsung-tv-manager-windows-v0.4.2
           path: desktop/dist/*.exe
           if-no-files-found: error
           retention-days: 30

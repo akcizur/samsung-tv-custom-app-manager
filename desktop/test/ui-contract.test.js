@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const read = (relative) => readFile(path.join(here, '..', relative), 'utf8');
+
+test('every renderer ID selector exists in the shipped HTML', async () => {
+  const [renderer, html] = await Promise.all([read('src/ui/renderer.js'), read('src/ui/index.html')]);
+  const selectors = new Set([...renderer.matchAll(/\$\('#([A-Za-z][A-Za-z0-9_-]*)'\)/g)].map((match) => match[1]));
+  const ids = new Set([...html.matchAll(/\bid="([A-Za-z][A-Za-z0-9_-]*)"/g)].map((match) => match[1]));
+  const missing = [...selectors].filter((id) => !ids.has(id)).sort();
+  assert.deepEqual(missing, [], `Renderer references missing DOM IDs: ${missing.join(', ')}`);
+});
+
+test('every renderer bridge method is exposed by the sandboxed preload', async () => {
+  const [renderer, preload] = await Promise.all([read('src/ui/renderer.js'), read('src/preload.js')]);
+  const used = new Set([...renderer.matchAll(/window\.tvManager\.([A-Za-z][A-Za-z0-9_]*)/g)].map((match) => match[1]));
+  const exposed = new Set([...preload.matchAll(/^\s{2}([A-Za-z][A-Za-z0-9_]*)\s*:/gm)].map((match) => match[1]));
+  const missing = [...used].filter((method) => !exposed.has(method)).sort();
+  assert.deepEqual(missing, [], `Renderer calls methods missing from preload: ${missing.join(', ')}`);
+});
