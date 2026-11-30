@@ -1,0 +1,53 @@
+name: Desktop Windows Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/source-v0.4.0.tar.gz.b64.part*'
+      - 'desktop/README.md'
+      - '.github/workflows/desktop-build.yml'
+  pull_request:
+    paths:
+      - 'desktop/source-v0.4.0.tar.gz.b64.part*'
+      - 'desktop/README.md'
+      - '.github/workflows/desktop-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Restore desktop source archive
+        shell: pwsh
+        run: |
+          $parts = Get-ChildItem desktop/source-v0.4.0.tar.gz.b64.part* | Sort-Object Name
+          $encoded = ($parts | ForEach-Object { Get-Content $_.FullName -Raw }) -join ''
+          [IO.File]::WriteAllBytes('desktop/source-v0.4.0.tar.gz', [Convert]::FromBase64String($encoded))
+      - name: Extract source
+        run: tar -xzf desktop/source-v0.4.0.tar.gz -C desktop
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Unit tests
+        working-directory: desktop
+        run: npm test
+      - name: Build installer and portable EXE
+        working-directory: desktop
+        run: npm run dist:win
+      - name: Upload Windows executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: samsung-tv-manager-windows-v0.4.0
+          path: desktop/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30

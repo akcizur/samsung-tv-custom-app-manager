@@ -1,25 +1,32 @@
 # Samsung TV Custom App Manager
 
-A local-first Windows toolkit for managing custom Samsung Tizen TV Web applications (.wgt). Initial target: **Samsung UE50RU7092 / Tizen 5.0**.
+A local-first Windows toolkit for Samsung Tizen TV Web applications (.wgt). Initial hardware target: **Samsung UE50RU7092 / Tizen 5.0**.
 
-[![Pages](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/pages.yml/badge.svg)](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/pages.yml) [![CI](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/ci.yml)
+[![Pages](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/pages.yml/badge.svg)](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/pages.yml) [![CI](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/ci.yml) [![Desktop build](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/desktop-build.yml/badge.svg)](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/desktop-build.yml)
 
 - Website: https://akcizur.github.io/samsung-tv-custom-app-manager/
 - Documentation: https://akcizur.github.io/samsung-tv-custom-app-manager/docs/
 - Extensions & icon packs: https://akcizur.github.io/samsung-tv-custom-app-manager/extensions/
 - Repository: https://github.com/akcizur/samsung-tv-custom-app-manager
 
-GitHub Pages hosts only the public product website and documentation. The manager itself runs locally on Windows because SDB and Tizen CLI must run on the PC that can reach the TV. The website cannot control your television.
+GitHub Pages hosts the public website and documentation. Desktop tools run locally on Windows because SDB and the Tizen CLI must reach the TV over the same LAN.
 
-## Current release
+## Current releases
 
-**v0.2.1** — Graphite Liquid Glass dashboard, stricter IP/hostname validation, isolated API smoke tests.
+**Web/SDB manager v0.2.1** — Graphite Liquid Glass dashboard, stricter IP/hostname validation and isolated API smoke tests. The baseline source archive and reproducible update helper remain under releases/ and scripts/.
 
-The full baseline source archive is in releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz. The v0.2.1 update is reproducibly applied by scripts/apply-v0.2.1.mjs using the smoke test source in releases/patches/. CI and Pages reconstruct that exact source tree before checking or publishing it.
+**Windows desktop manager v0.4.0** — separate Electron desktop app with Samsung Remote API pairing on port 8002 and SDB/Tizen CLI management on port 26101.
 
-For a ready-to-run Windows download, use the complete **v0.2.1 ZIP** attached in this conversation. The repository archive + update script are also reproducible; see SOURCE.md.
+### Desktop source and Windows EXE
 
-## Features
+- Editable source archive is stored as base64 parts under [desktop/](desktop/); the build workflow reconstructs it before building.
+- Build instructions: [desktop/README.md](desktop/README.md)
+- Build workflow: [Desktop Windows Build](.github/workflows/desktop-build.yml)
+- The workflow runs unit tests and creates both a Windows installer and a portable EXE. Download the latest successful artifact from repository Actions → Desktop Windows Build.
+
+The source is also available as the complete ZIP attachment in the conversation. Extract and edit it locally; all renderer, Electron main/preload, protocol modules and tests are included.
+
+## Web/SDB manager features
 
 - Local dashboard at http://127.0.0.1:4177.
 - SDB connection over the local network.
@@ -31,47 +38,31 @@ For a ready-to-run Windows download, use the complete **v0.2.1 ZIP** attached in
 - Bundled offline Lucide-style SVG icons and optional Material Symbols Rounded.
 - Czech and English public website.
 
-## Quick start (Windows)
+## Desktop application features
 
-1. Install Node.js 20+.
-2. Install Samsung Tizen Studio, Samsung TV Extension and Tizen Web CLI.
-3. Create a certificate profile in Tizen Studio Certificate Manager.
-4. Enable Developer Mode on the TV and enter the PC's local IP address.
-5. Extract the complete v0.2.1 ZIP.
-6. Run Start-Manager.bat.
-7. Open http://127.0.0.1:4177 and enter the TV's IP address.
-
-The manager has no required npm runtime dependencies:
-
-~~~powershell
-npm run check
-npm test
-~~~
+- Remote control through Samsung's secure local WebSocket API (port 8002).
+- First-time pairing approval on TV and encrypted token storage via Windows secure storage.
+- Directional navigation, OK, Back, Home, Menu, Source, volume, mute, channel, playback and standby keys.
+- TV connectivity probe via the local device API.
+- Tizen Studio tool detection, SDB connection, WGT install, app launch/uninstall and app inventory request.
+- Czech/English interface with a dark graphite liquid-glass visual system.
 
 ## Target device and limitations
 
-The initial target is Samsung UE50RU7092, model family 2019, Tizen 5.0. This is a development target, not a blanket compatibility certification. Actual installation depends on Developer Mode, the installed SDK/CLI and a certificate authorized for the target device. The device itself has not been remotely tested from this repository build.
-
-## Repository layout
-
-- .github/workflows/ — CI and GitHub Pages deployment
-- docs/ — repository setup and architecture notes
-- releases/ — versioned source baseline and smoke-test update
-- scripts/ — reproducible source update helper
+The initial target is Samsung UE50RU7092, 2019, Tizen 5.0. This is a development target, not a blanket compatibility certification. Actual installation depends on Developer Mode, the installed SDK/CLI and an authorized signing certificate. Physical pairing and installation on this specific TV have not yet been performed; automated tests are not a substitute for hardware verification.
 
 ## Security and privacy
 
-- The local manager binds to 127.0.0.1; do not expose it to your LAN.
+- The web manager binds to 127.0.0.1; do not expose it to the LAN.
+- Desktop remote pairing tokens are encrypted using Windows secure storage. If encryption is unavailable, the desktop app refuses to persist the token.
+- The TV's local secure WebSocket may use a self-signed certificate. The desktop client accepts it only on the user-selected TV endpoint; use a trusted private LAN and never expose TV ports to the Internet.
 - TV serial numbers, MAC addresses, certificate files, passwords and local data/config.json must not be committed.
 - This project does not root, unlock, patch or flash TV firmware and does not bypass package signing.
 - Samsung TV Web apps use .wgt; Android APKs are not a supported install format here.
-- Retail firmware may restrict shell-based app inventory. The manager reports unavailable inventory instead of inventing installed-app data.
 
 ## GitHub Pages — one-time activation
 
-Open Settings → Pages. Under **Build and deployment → Source**, select **GitHub Actions**. Then run the Deploy GitHub Pages workflow on branch main.
-
-GitHub requires this one-time administrator setting. The default Actions token cannot enable Pages on behalf of the repository administrator.
+Open Settings → Pages. Under **Build and deployment → Source**, select **GitHub Actions**. The Pages workflow deploys the public site from main.
 
 ## License
 
