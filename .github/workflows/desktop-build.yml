@@ -6,11 +6,13 @@ on:
     paths:
       - 'desktop/source-v0.4.0.tar.gz.b64.part*'
       - 'desktop/README.md'
+      - 'scripts/restore-desktop-source.mjs'
       - '.github/workflows/desktop-build.yml'
   pull_request:
     paths:
       - 'desktop/source-v0.4.0.tar.gz.b64.part*'
       - 'desktop/README.md'
+      - 'scripts/restore-desktop-source.mjs'
       - '.github/workflows/desktop-build.yml'
   workflow_dispatch:
 
@@ -29,42 +31,15 @@ jobs:
         with:
           node-version: 24
       - name: Restore and verify desktop source archive
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $parts = @(Get-ChildItem 'desktop/source-v0.4.0.tar.gz.b64.part*' -File | Sort-Object Name)
-          $expected = 1..5 | ForEach-Object { "source-v0.4.0.tar.gz.b64.part$_" }
-          $actual = @($parts | ForEach-Object { $_.Name })
-          if (($actual -join ',') -ne ($expected -join ',')) {
-            throw "Expected exactly five ordered source archive parts. Found: $($actual -join ', ')"
-          }
-
-          $encoded = ($parts | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }) -join ''
-          if ($encoded.Length -ne 26444 -or $encoded.Length % 4 -ne 0) {
-            throw "Unexpected base64 length: $($encoded.Length)"
-          }
-
-          try {
-            $archiveBytes = [Convert]::FromBase64String($encoded)
-          }
-          catch {
-            throw "Desktop source archive base64 is invalid: $($_.Exception.Message)"
-          }
-
-          $archivePath = Join-Path $PWD 'desktop/source-v0.4.0.tar.gz'
-          [IO.File]::WriteAllBytes($archivePath, $archiveBytes)
-          $entries = @(& tar -tzf $archivePath)
-          if ($LASTEXITCODE -ne 0) {
-            throw "Desktop source archive failed gzip/tar integrity validation."
-          }
-          if ($entries -notcontains './test/remote-client.test.js' -or $entries -notcontains './test/validation.test.js') {
-            throw "Desktop source archive is missing the expected automated test files."
-          }
-
+        run: node scripts/restore-desktop-source.mjs
       - name: Extract verified source
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          & tar -tzf 'desktop/source-v0.4.0.tar.gz' | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            throw "Desktop source TAR integrity validation failed."
+          }
           & tar -xzf 'desktop/source-v0.4.0.tar.gz' -C 'desktop'
           if ($LASTEXITCODE -ne 0) {
             throw "Failed to extract the verified desktop source archive."
@@ -72,19 +47,15 @@ jobs:
           if (-not (Test-Path 'desktop/package.json') -or -not (Test-Path 'desktop/test/remote-client.test.js')) {
             throw "Desktop source extraction is incomplete."
           }
-
       - name: Install dependencies
         working-directory: desktop
         run: npm install --no-audit --no-fund
-
       - name: Unit tests (must discover tests)
         working-directory: desktop
         run: npm test
-
       - name: Build installer and portable EXE
         working-directory: desktop
         run: npm run dist:win
-
       - name: Upload Windows executables
         uses: actions/upload-artifact@v4
         with:
