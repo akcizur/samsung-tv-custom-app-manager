@@ -36,6 +36,20 @@ export function getLocalIPv4Addresses(networkInterfaces = os.networkInterfaces()
   return addresses;
 }
 
+export function getLocalIPv4ForTarget(targetHost, networkInterfaces = os.networkInterfaces()) {
+  const addresses = getLocalIPv4Addresses(networkInterfaces);
+  const target = ipv4ToInt(targetHost);
+  if (target !== null) {
+    const matches = addresses.filter((entry) => {
+      const address = ipv4ToInt(entry.address);
+      const mask = ipv4ToInt(entry.netmask);
+      return address !== null && mask !== null && ((address & mask) >>> 0) === ((target & mask) >>> 0);
+    });
+    if (matches.length) return matches[0];
+  }
+  return addresses[0] ?? null;
+}
+
 export function getLocalNetworkCandidates(networkInterfaces = os.networkInterfaces(), maxHosts = 512) {
   const candidates = new Set();
   for (const entry of getLocalIPv4Addresses(networkInterfaces)) {

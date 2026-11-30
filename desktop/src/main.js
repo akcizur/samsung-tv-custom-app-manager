@@ -7,7 +7,7 @@ import { SamsungRemoteClient } from './lib/remote-client.js';
 import { SdbManager } from './lib/sdb.js';
 import { DeviceStore } from './lib/device-store.js';
 import { REMOTE_KEYS, validateHost } from './lib/validation.js';
-import { discoverSamsungTvs, getLocalIPv4Addresses } from './lib/network-discovery.js';
+import { discoverSamsungTvs, getLocalIPv4Addresses, getLocalIPv4ForTarget } from './lib/network-discovery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let mainWindow;
@@ -111,7 +111,7 @@ ipcMain.handle('tv:key', (_event, key) => {
   return true;
 });
 ipcMain.handle('tv:discover', async () => discoverSamsungTvs());
-ipcMain.handle('network:info', () => ({ addresses: getLocalIPv4Addresses() }));
+ipcMain.handle('network:info', (_event, targetHost = '') => ({ addresses: getLocalIPv4Addresses(), bestAddress: getLocalIPv4ForTarget(targetHost) }));
 ipcMain.handle('tv:probe', async (_event, host) => {
   if (!validateHost(host)) throw new Error('Zadej platnou IP adresu nebo název zařízení.');
   try {

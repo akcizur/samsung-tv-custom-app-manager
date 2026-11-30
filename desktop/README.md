@@ -1,10 +1,10 @@
-# Samsung TV Manager — Desktop v0.4.2
+# Samsung TV Manager — Desktop v0.4.3
 
 Windows desktop companion for Samsung Tizen TVs. The complete editable Electron source is stored directly in this folder.
 
 ## Startup automation
 
-- Detects local PC IPv4 addresses for Samsung Developer Mode setup.
+- Detects local PC IPv4 addresses and chooses the adapter that shares a subnet with the selected TV for Samsung Developer Mode setup.
 - Searches the local private network for Samsung TVs using SSDP and bounded IPv4 probes.
 - Reconnects to the last saved TV when it is reachable.
 - Automatically starts Samsung Remote API pairing when one TV is found.
@@ -40,7 +40,7 @@ npm run dist:win
 ```
 
 Outputs in `dist/`:
-- `Samsung TV Manager-0.4.2-x64.exe` — Windows installer
+- `Samsung TV Manager-0.4.3-x64.exe` — Windows installer
 
 Optional portable build: `npm run dist:portable`
 

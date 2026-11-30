@@ -103,6 +103,7 @@ async function probeTv() {
     const info = await window.tvManager.probeTv(host);
     $('#deviceMeta').textContent = `${info.name}${info.model ? ` · ${info.model}` : ''} · ${info.ip}`;
     $('#sdbIp').value = host;
+    await updateNetworkInfo(host);
     notify('TV odpovídá na síťové diagnostice.');
   } catch (error) {
     $('#deviceMeta').textContent = error.message;
@@ -138,6 +139,7 @@ async function discoverTv({ autoConnect = false } = {}) {
     $('#tvIp').value = first.host;
     $('#sdbIp').value = first.host;
     $('#deviceMeta').textContent = `${first.name}${first.model ? ` · ${first.model}` : ''} · ${first.host}`;
+    await updateNetworkInfo(first.host);
     $('#discoveryStatus').textContent = `${discoveredDevices.length} TV`;
 
     if (discoveredDevices.length > 1) {
@@ -159,12 +161,22 @@ async function discoverTv({ autoConnect = false } = {}) {
   if (autoConnect && discoveredDevices.length === 1) await connectTv();
 }
 
-async function updateNetworkInfo() {
+async function updateNetworkInfo(targetHost = '') {
   try {
-    const info = await window.tvManager.getNetworkInfo();
-    const address = info.addresses?.[0]?.address;
-    $('#pcAddress').textContent = address ? `IP tohoto počítače pro Developer Mode: ${address}` : 'IP počítače se nepodařilo zjistit.';
-    if (address) $('#pcAddress').dataset.ip = address;
+    const info = await window.tvManager.getNetworkInfo(targetHost);
+    const selected = info.bestAddress ?? info.addresses?.[0] ?? null;
+    const addressEl = $('#pcAddress');
+    if (!addressEl) return;
+    if (selected?.address) {
+      addressEl.textContent = `IP tohoto počítače pro Developer Mode: ${selected.address}${selected.interfaceName ? ` · ${selected.interfaceName}` : ''}`;
+      addressEl.dataset.ip = selected.address;
+      addressEl.dataset.interface = selected.interfaceName ?? '';
+      addressEl.title = (info.addresses ?? []).map((entry) => `${entry.address} (${entry.interfaceName})`).join('\n');
+    } else {
+      addressEl.textContent = 'IP počítače se nepodařilo zjistit.';
+      delete addressEl.dataset.ip;
+      delete addressEl.dataset.interface;
+    }
   } catch (error) {
     const addressEl = $('#pcAddress');
     if (addressEl) addressEl.textContent = error.message;
@@ -191,6 +203,7 @@ async function connectTv() {
   if (!host) return notify('Zadej IP adresu televizoru.', true);
   setBusy(true);
   $('#sdbIp').value = host;
+  await updateNetworkInfo(host);
   setRemoteEnabled(false);
   setConnectionStatus('waiting-for-tv');
   try {
@@ -304,6 +317,7 @@ $('#discoveredTvs').addEventListener('change', () => {
   $('#tvIp').value = device.host;
   $('#sdbIp').value = device.host;
   $('#deviceMeta').textContent = `${device.name}${device.model ? ` · ${device.model}` : ''} · ${device.host}`;
+  updateNetworkInfo(device.host);
 });
 $('#connectButton').addEventListener('click', connectTv);
 $('#disconnectButton').addEventListener('click', async () => { await window.tvManager.disconnectTv(); activeHost = ''; setRemoteEnabled(false); setConnectionStatus('disconnected'); });
@@ -316,7 +330,7 @@ $('#installWgt').addEventListener('click', installWgt);
 $('#runApp').addEventListener('click', runApp);
 $('#uninstallApp').addEventListener('click', uninstallApp);
 $('#listApps').addEventListener('click', listApps);
-$('#tvIp').addEventListener('change', () => { $('#sdbIp').value = $('#tvIp').value; });
+$('#tvIp').addEventListener('change', () => { $('#sdbIp').value = $('#tvIp').value; updateNetworkInfo($('#tvIp').value.trim()); });
 $$('[data-key]').forEach((button) => button.addEventListener('click', () => remoteKey(button.dataset.key)));
 window.tvManager.onTvStatus((status) => {
   if (status.state === 'connected') {

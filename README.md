@@ -15,14 +15,14 @@ GitHub Pages hosts the public website and documentation. Desktop tools run local
 
 **Web/SDB manager v0.2.1** — Graphite Liquid Glass dashboard, stricter IP/hostname validation and isolated API smoke tests.
 
-**Windows desktop manager v0.4.2** — Electron companion with a repaired sandboxed preload bridge, automatic Samsung TV discovery, local PC address detection, saved-TV reconnect and SDB auto-connect.
+**Windows desktop manager v0.4.3** — Electron companion with a repaired sandboxed preload bridge, automatic Samsung TV discovery, TV-subnet-aware PC address selection, saved-TV reconnect and SDB auto-connect.
 
 ### Desktop source and Windows EXE
 
 - Editable source: [desktop/](desktop/) — Electron main process, sandboxed preload, UI, network discovery, SDB integration and tests.
 - Build instructions: [desktop/README.md](desktop/README.md)
 - Build workflow: [Desktop Windows Build](.github/workflows/desktop-build.yml)
-- The workflow verifies the source archive, requires exactly 12 discovered passing tests, and creates a verified Windows installer EXE.
+- The workflow verifies the source archive, requires exactly 17 discovered passing tests, and creates a verified Windows installer EXE.
 - Download the latest successful artifact from [Actions → Desktop Windows Build](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/desktop-build.yml).
 
 ## Web/SDB manager features

@@ -11,7 +11,7 @@ const api = Object.freeze({
   sendKey: (key) => ipcRenderer.invoke('tv:key', key),
   probeTv: (host) => ipcRenderer.invoke('tv:probe', host),
   discoverTvs: () => ipcRenderer.invoke('tv:discover'),
-  getNetworkInfo: () => ipcRenderer.invoke('network:info'),
+  getNetworkInfo: (targetHost = '') => ipcRenderer.invoke('network:info', targetHost),
   onTvStatus: (callback) => {
     if (typeof callback !== 'function') throw new TypeError('Callback must be a function.');
     const listener = (_event, payload) => callback(payload);

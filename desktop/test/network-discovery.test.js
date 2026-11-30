@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getLocalIPv4Addresses, getLocalNetworkCandidates } from '../src/lib/network-discovery.js';
+import { getLocalIPv4Addresses, getLocalIPv4ForTarget, getLocalNetworkCandidates } from '../src/lib/network-discovery.js';
 
 const interfaces = {
   Ethernet: [
@@ -37,4 +37,26 @@ test('skips subnets larger than the configured scan limit', () => {
     { family: 'IPv4', address: '10.0.0.25', netmask: '255.255.0.0', internal: false }
   ] }, 512);
   assert.deepEqual(hosts, []);
+});
+
+test('prefers the PC address on the same subnet as the selected TV', async () => {
+  const multiAdapter = {
+    'Wi-Fi': [
+      { family: 'IPv4', address: '192.168.1.40', netmask: '255.255.255.0', internal: false }
+    ],
+    'VirtualBox Host-Only': [
+      { family: 'IPv4', address: '192.168.56.1', netmask: '255.255.255.0', internal: false }
+    ]
+  };
+  assert.equal(getLocalIPv4ForTarget('192.168.1.25', multiAdapter).address, '192.168.1.40');
+  assert.equal(getLocalIPv4ForTarget('192.168.56.9', multiAdapter).address, '192.168.56.1');
+});
+
+test('falls back to the first detected local address when the target is not IPv4 or does not share a subnet', async () => {
+  const adapters = {
+    WiFi: [{ family: 'IPv4', address: '192.168.1.40', netmask: '255.255.255.0', internal: false }],
+    Ethernet: [{ family: 'IPv4', address: '10.0.0.40', netmask: '255.255.255.0', internal: false }]
+  };
+  assert.equal(getLocalIPv4ForTarget('samsung-tv.local', adapters).address, '192.168.1.40');
+  assert.equal(getLocalIPv4ForTarget('172.16.0.8', adapters).address, '192.168.1.40');
 });

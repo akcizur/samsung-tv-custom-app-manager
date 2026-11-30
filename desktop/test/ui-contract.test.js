@@ -22,3 +22,13 @@ test('every renderer bridge method is exposed by the sandboxed preload', async (
   const missing = [...used].filter((method) => !exposed.has(method)).sort();
   assert.deepEqual(missing, [], `Renderer calls methods missing from preload: ${missing.join(', ')}`);
 });
+
+test('TV subnet selection is passed through the preload bridge', async () => {
+  const [main, preload, renderer] = await Promise.all([
+    read('src/main.js'), read('src/preload.js'), read('src/ui/renderer.js')
+  ]);
+  assert.match(main, /getLocalIPv4ForTarget\(targetHost\)/);
+  assert.match(preload, /getNetworkInfo:\s*\(targetHost = ''\)\s*=>\s*ipcRenderer\.invoke\(['"]network:info['"],\s*targetHost\)/);
+  assert.match(renderer, /getNetworkInfo\(targetHost\)/);
+  assert.match(renderer, /updateNetworkInfo\(device\.host\)/);
+});
