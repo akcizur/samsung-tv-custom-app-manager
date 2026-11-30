@@ -32,7 +32,7 @@ const ipValidationAfter = `function validIpOrHost(value) {
   // Numeric dotted values are IPv4 literals, not DNS hostnames. Reject them
   // when net.isIP() cannot validate all four octets and their ranges.
   if (/^[0-9.]+$/.test(value) || value.includes(':') || value.length > 253) return false;
-  const labels = value.replace(/\\.$/, '').split('.');
+  const labels = value.replace(/\.$/, '').split('.');
   if (!labels.length || labels.some(label => label.length > 63)) return false;
   return labels.every(label => /^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(label));
 }`;
