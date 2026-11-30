@@ -22,7 +22,7 @@ GitHub Pages hosts the public website and documentation. Desktop tools run local
 - Editable source: [desktop/](desktop/) — Electron main process, sandboxed preload, UI, network discovery, SDB integration and tests.
 - Build instructions: [desktop/README.md](desktop/README.md)
 - Build workflow: [Desktop Windows Build](.github/workflows/desktop-build.yml)
-- The workflow verifies the source archive, requires exactly 17 discovered passing tests, and creates a verified Windows installer EXE.
+- The workflow verifies the editable source files, requires exactly 17 passing tests, builds a Windows installer EXE and publishes its SHA-256 checksum.
 - Download the latest successful artifact from [Actions → Desktop Windows Build](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/desktop-build.yml).
 
 ## Web/SDB manager features
@@ -42,7 +42,7 @@ GitHub Pages hosts the public website and documentation. Desktop tools run local
 - Automatic local-network discovery using Samsung device information and SSDP announcements.
 - Samsung Remote API WebSocket on port 8002, first-time pairing approval and encrypted token storage via Windows secure storage.
 - Navigation, OK, Back, Home, Menu, Source, volume, mute, channel, playback and standby keys.
-- Local PC IPv4 detection for Samsung Developer Mode setup.
+- TV-subnet-aware local PC IPv4 detection for Samsung Developer Mode setup, including multi-adapter systems.
 - Automatic detection of Tizen Studio/SDB tools and SDB connection attempt after TV pairing.
 - WGT install, app launch/uninstall and app inventory request.
 - Czech/English interface with a dark graphite liquid-glass visual system.
