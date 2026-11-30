@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz'
+      - 'releases/patches/**'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: [main]
@@ -14,7 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  syntax:
+  test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -23,10 +24,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Extract source archive
+      - name: Extract source baseline
         run: |
           mkdir -p "$RUNNER_TEMP/source"
           tar -xzf releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz -C "$RUNNER_TEMP/source"
+      - name: Apply v0.2.1 patches
+        working-directory: ${{ runner.temp }}/source/samsung-tv-custom-app-manager
+        run: |
+          patch --no-backup-if-mismatch --forward -p1 -i "$GITHUB_WORKSPACE/releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-01.patch"
+          patch --no-backup-if-mismatch --forward -p1 -i "$GITHUB_WORKSPACE/releases/patches/samsung-tv-custom-app-manager-v0.2.1-part-02.patch"
       - name: Check JavaScript syntax
         working-directory: ${{ runner.temp }}/source/samsung-tv-custom-app-manager
         run: npm run check
+      - name: Run local API smoke tests
+        working-directory: ${{ runner.temp }}/source/samsung-tv-custom-app-manager
+        run: npm test
