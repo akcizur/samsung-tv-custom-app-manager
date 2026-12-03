@@ -7,6 +7,8 @@ on:
       - 'releases/samsung-tv-custom-app-manager-v0.2.0.tar.gz'
       - 'releases/patches/**'
       - 'scripts/apply-v0.2.1.mjs'
+      - 'scripts/run-web-manager.mjs'
+      - 'package.json'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: [main]
@@ -25,6 +27,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify repository-root commands
+        run: |
+          npm run check
+          npm test
       - name: Extract source baseline
         run: |
           mkdir -p "$RUNNER_TEMP/source"
