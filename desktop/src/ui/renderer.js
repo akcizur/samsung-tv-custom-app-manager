@@ -40,13 +40,15 @@ function notify(message, error = false) {
 function setBusy(value) {
   busy = value;
   ['#probeButton', '#connectButton', '#discoverButton', '#sdbConnect', '#installWgt', '#runApp', '#uninstallApp', '#listApps'].forEach((selector) => { $(selector).disabled = value; });
+  $('#connectButton').hidden = Boolean(activeHost) || value || !$('#tvIp').value.trim();
+  $('#disconnectButton').hidden = !activeHost;
   $('#disconnectButton').disabled = value || !activeHost;
 }
 function setRemoteEnabled(value) {
-  $('[data-key]').forEach((button) => { button.disabled = !value; });
+  document.querySelectorAll('[data-key]').forEach((button) => { button.disabled = !value; });
   $('#remoteSurface').hidden = !value;
   $('#disconnectButton').hidden = !value;
-  $('#connectButton').hidden = value || !$('#tvIp').value.trim();
+  $('#connectButton').hidden = value || busy || !$('#tvIp').value.trim();
   $('#disconnectButton').disabled = !value;
 }
 
