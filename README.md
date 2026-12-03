@@ -17,6 +17,32 @@ GitHub Pages hosts the public website and documentation. Desktop tools run local
 
 **Windows desktop manager v0.4.3** — Electron companion with a repaired sandboxed preload bridge, automatic Samsung TV discovery, TV-subnet-aware PC address selection, saved-TV reconnect and SDB auto-connect.
 
+## Run the Web/SDB manager
+
+Open PowerShell in the repository root and run:
+
+```powershell
+node --version
+npm run check
+npm test
+npm start
+```
+
+The first command that runs reconstructs the Web/SDB manager from its versioned source archive into `.build/`, applies the v0.2.1 update and executes the selected task. No root-level `npm install` is needed. The local dashboard opens at **http://127.0.0.1:4177**. The generated `.build/` directory is ignored by Git.
+
+## Run the Windows desktop application
+
+The Electron application is maintained separately in `desktop/`. From PowerShell:
+
+```powershell
+cd desktop
+npm install
+npm test
+npm start
+```
+
+Build the Windows installer with `npm run dist:win` from `desktop/`. See [desktop/README.md](desktop/README.md) for build details.
+
 ### Desktop source and Windows EXE
 
 - Editable source: [desktop/](desktop/) — Electron main process, sandboxed preload, UI, network discovery, SDB integration and tests.
