@@ -13,6 +13,13 @@ test('every renderer ID selector exists in the shipped HTML', async () => {
   const ids = new Set([...html.matchAll(/\bid="([A-Za-z][A-Za-z0-9_-]*)"/g)].map((match) => match[1]));
   const missing = [...selectors].filter((id) => !ids.has(id)).sort();
   assert.deepEqual(missing, [], `Renderer references missing DOM IDs: ${missing.join(', ')}`);
+  assert.match(html, /id="discoverButton" class="pill-button primary/);
+  assert.match(html, /id="guideStepNetwork"/);
+  assert.match(html, /id="guideStepFind"/);
+  assert.match(html, /id="guideStepPair"/);
+  assert.match(html, /<details class="manual-connection">/);
+  assert.match(html, /id="remoteSurface" hidden/);
+  assert.match(html, /id="developerToolsPanel"/);
 });
 
 test('every renderer bridge method is exposed by the sandboxed preload', async () => {
