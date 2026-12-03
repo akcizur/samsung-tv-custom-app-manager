@@ -1,5 +1,15 @@
 # Changelog
 
+## Desktop 0.4.5 — Explicit pairing and calmer first run
+
+- First-time TV discovery no longer starts pairing automatically; the user explicitly chooses Connect and pair.
+- Automatically reconnect only devices with a previously saved successful pairing.
+- Defer Tizen Studio detection and SDB connection until the optional custom-app section is opened.
+- Recheck SDB when the optional section is reopened, and retry after Developer Mode is enabled.
+- Prevent a stale disconnect event from interrupting a new pairing attempt.
+- Improve retry and network-discovery guidance, including guest Wi-Fi isolation and firewall hints.
+- Expand UI contract assertions for the pairing consent and optional SDB flow.
+
 ## Desktop 0.4.4 — Guided TV connection
 
 - Replaced the first-run connection controls with a three-step guide: same network, discover/select TV, approve pairing.
