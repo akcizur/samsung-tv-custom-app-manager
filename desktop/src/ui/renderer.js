@@ -5,7 +5,7 @@ let activeHost = '';
 let selectedWgt = '';
 let busy = false;
 let discoveredDevices = [];
-let autoSdbAttemptedHost = '';
+let autoSdbAttemptedHost = '';\nlet guideState = 'idle';\nlet guideMessage = '';
 
 if (!window.tvManager) {
   document.body.innerHTML = '<main style="max-width:760px;margin:12vh auto;padding:32px;color:#eee;font:16px/1.6 system-ui"><h1>Samsung TV Manager se nepodařilo spustit</h1><p>Chybí zabezpečený komunikační modul aplikace. Zavři aplikaci a nainstaluj aktuální verzi. Pokud problém přetrvá, odešli diagnostický log.</p></main>';
@@ -14,10 +14,10 @@ if (!window.tvManager) {
 
 const translations = {
   cs: {
-    brandEyebrow: 'DEVICE CONTROL / TIZEN', discover: 'Najít TV automaticky', autoReady: 'AUTOMATICKÉ HLEDÁNÍ PŘIPRAVENO', searching: 'HLEDÁM V SÍTI…', notFound: 'Samsung TV nebyla v lokální síti nalezena.', foundOne: 'Televizor nalezen. Spouštím připojení…', foundMany: 'Nalezeno více televizorů. Vyber správný televizor.', offline: 'Odpojeno', deviceHeading: 'ZAŘÍZENÍ', connectTitle: 'Připojit televizor', ipLabel: 'IP adresa televizoru', check: 'Ověřit', notChecked: 'Zatím neověřeno', pairConnect: 'Spárovat / připojit', disconnect: 'Odpojit', pairHelp: 'Při prvním připojení potvrď povolení ovládání na obrazovce televizoru.', savedDevices: 'ULOŽENÁ ZAŘÍZENÍ', knownTvs: 'Známé televizory', noDevices: 'Zatím žádná uložená TV.', remoteLabel: 'REMOTE API / 8002', remoteTitle: 'Dálkový ovladač', ok: 'OK', volume: 'HLASITOST', channels: 'KANÁLY', remoteHint: 'Povely fungují po spárování v lokální síti. Některé klávesy závisí na firmware TV.', developerHeading: 'VÝVOJÁŘSKÉ NÁSTROJE', developerTitle: 'Správa aplikací', sdkStatus: 'SDK STATUS', toolchain: 'Tizen toolchain', detect: 'Detekovat', sdbConnect: 'SDB connect', deviceSerial: 'Připojené zařízení', developerModeHint: 'Developer Mode musí být povolený v Apps na TV. Do pole Developer IP zadej IP adresu tohoto počítače.', packageManager: 'WGT PACKAGE MANAGER', installWgt: 'Instalace balíčku', chooseWgt: 'Vyber .wgt soubor…', browse: 'Vybrat', install: 'Instalovat do TV', appIdLabel: 'Application ID', launch: 'Spustit', uninstall: 'Odinstalovat', listApps: 'Výpis aplikací', firstSetup: 'PRVNÍ NASTAVENÍ', developerSetup: 'Aktivace Developer Mode', setupStep1: 'TV → Apps → rychle zadej 12345.', setupStep2: 'Zapni Developer Mode a zadej IPv4 tohoto PC.', setupStep3: 'Restartuj TV a povol připojení při prvním SDB požadavku.', setupStep4: 'V aplikaci spusť SDB connect na IP televizoru.', limitsHint: 'Aplikace nepovoluje root přístup ani přímou změnu uzavřených servisních nastavení.', footerSecurity: 'Párovací token je ukládán pomocí Windows secure storage.', savedConnect: 'Připojit', forget: 'Odebrat', online: 'Připojeno', waiting: 'Čeká na potvrzení na TV…', notConnected: 'Neaktivní', checking: 'Kontroluji…', paired: 'Spárováno', noSdb: 'Není nalezeno', connectedDevices: 'zařízení', ready: 'Připraveno', installDone: 'Instalace dokončena.', runDone: 'Povel odeslán.', uninstallDone: 'Odinstalace dokončena.', appsDone: 'Výpis aplikací načten.'
+    brandEyebrow: 'DEVICE CONTROL / TIZEN', discover: 'Najít televizor v síti', autoReady: 'PŘIPRAVENO K VYHLEDÁNÍ', searching: 'HLEDÁM V SÍTI…', notFound: 'Samsung TV nebyla v lokální síti nalezena.', foundOne: 'Televizor nalezen. Spouštím připojení…', foundMany: 'Nalezeno více televizorů. Vyber správný televizor.', offline: 'Odpojeno', deviceHeading: 'ZAŘÍZENÍ', connectTitle: 'Připojit televizor', ipLabel: 'IP adresa televizoru', check: 'Ověřit', notChecked: 'Zatím neověřeno', pairConnect: 'Připojit a spárovat', disconnect: 'Odpojit', pairHelp: 'Pokud TV zobrazí dotaz na povolení ovládání, potvrď jej dálkovým ovladačem televizoru.', savedDevices: 'ULOŽENÁ ZAŘÍZENÍ', knownTvs: 'Známé televizory', noDevices: 'Zatím žádná uložená TV.', remoteLabel: 'REMOTE API / 8002', remoteTitle: 'Dálkový ovladač', ok: 'OK', volume: 'HLASITOST', channels: 'KANÁLY', remoteHint: 'Povely fungují po spárování v lokální síti. Některé klávesy závisí na firmware TV.', developerHeading: 'VÝVOJÁŘSKÉ NÁSTROJE', developerTitle: 'Správa aplikací', sdkStatus: 'SDK STATUS', toolchain: 'Tizen toolchain', detect: 'Detekovat', sdbConnect: 'SDB connect', deviceSerial: 'Připojené zařízení', developerModeHint: 'Developer Mode musí být povolený v Apps na TV. Do pole Developer IP zadej IP adresu tohoto počítače.', packageManager: 'WGT PACKAGE MANAGER', installWgt: 'Instalace balíčku', chooseWgt: 'Vyber .wgt soubor…', browse: 'Vybrat', install: 'Instalovat do TV', appIdLabel: 'Application ID', launch: 'Spustit', uninstall: 'Odinstalovat', listApps: 'Výpis aplikací', firstSetup: 'PRVNÍ NASTAVENÍ', developerSetup: 'Aktivace Developer Mode', setupStep1: 'TV → Apps → rychle zadej 12345.', setupStep2: 'Zapni Developer Mode a zadej IPv4 tohoto PC.', setupStep3: 'Restartuj TV a povol připojení při prvním SDB požadavku.', setupStep4: 'V aplikaci spusť SDB connect na IP televizoru.', limitsHint: 'Aplikace nepovoluje root přístup ani přímou změnu uzavřených servisních nastavení.', footerSecurity: 'Párovací token je ukládán pomocí Windows secure storage.', savedConnect: 'Připojit', forget: 'Odebrat', online: 'Připojeno', waiting: 'Čeká na potvrzení na TV…', notConnected: 'Neaktivní', checking: 'Kontroluji…', paired: 'Spárováno', noSdb: 'Není nalezeno', connectedDevices: 'zařízení', ready: 'Připraveno', installDone: 'Instalace dokončena.', runDone: 'Povel odeslán.', uninstallDone: 'Odinstalace dokončena.', appsDone: 'Výpis aplikací načten.', guideEyebrow: 'JEDNODUCHÉ PŘIPOJENÍ', guideHeading: 'Propoj počítač s televizorem', guideIntro: 'Připoj TV a počítač ke stejné domácí Wi-Fi nebo routeru. Vyhledání a párování provedeme společně.', stepNetworkTitle: 'Stejná domácí síť', stepNetworkText: 'TV i počítač musí být připojené ke stejnému routeru.', stepFindTitle: 'Najít televizor', stepFindText: 'Vyhledáme dostupné Samsung TV v lokální síti.', stepPairTitle: 'Potvrdit párování', stepPairText: 'Na TV případně potvrď dotaz na povolení ovládání.', guideInitialHelp: 'Zapni televizor a nech ji připojenou ke stejné síti jako počítač.', manualIpSummary: 'Televizor se nenašel? Zadat IP ručně', manualIpHelp: 'IP adresu najdeš v nastavení sítě televizoru. Po zadání můžeš pokračovat přímo k párování.', developerAccordionTitle: 'Chci instalovat vlastní aplikace', developerAccordionText: 'Pro instalaci .wgt balíčků je potřeba ještě jednou zapnout Developer Mode.', copyIp: 'Kopírovat IP', copyIpDone: 'IP adresa byla zkopírována.', pcIpUnavailable: 'IP tohoto počítače zatím není k dispozici.', sdbOptionalHint: 'Ovládání TV nevyžaduje Tizen Studio. Pro instalaci vlastních aplikací je ale potřeba Developer Mode a SDB.', sdbConnected: 'Vývojářské spojení SDB je aktivní. TV je připravena pro instalaci aplikací.', sdbNeedsDeveloperMode: 'Ovládání TV funguje. Pro instalaci aplikací ještě zapni Developer Mode a restartuj televizor.', guideNow: 'Teď', guideNext: 'Další', guideDone: 'Hotovo', guideRetry: 'Zkontrolovat', guideSearching: 'Hledám Samsung TV v místní síti. Může to chvíli trvat.', guideChoose: 'Našel jsem více televizorů. Vyber tu, kterou chceš připojit.', guideFound: 'Televizor je připravený. Pokračuj párováním.', guidePairing: 'Podívej se na obrazovku TV. Pokud se zobrazí žádost o povolení, potvrď ji tlačítkem Povolit / Allow.', guideConnected: 'Hotovo. Televizor je připojený a ovládání je aktivní.', guideNotFound: 'Televizor se nenašel. Zkontroluj, že je zapnutý a připojený ke stejné Wi-Fi/LAN jako počítač. Potom hledání zopakuj nebo zadej IP ručně.', guideError: 'Připojení se nepodařilo. Zkontroluj síť a případné potvrzení na TV, pak to zkus znovu.', guideManualReady: 'IP adresa je zadaná. Pokračuj připojením a párováním.', developerModeHint: 'Na TV otevři Apps → App Settings, zadej 12345, zapni Developer Mode a vlož IP tohoto počítače.', setupStep1: 'Na TV otevři Apps → App Settings a zadej 12345.', setupStep2: 'Zapni Developer Mode, vlož IP tohoto počítače a potvrď OK.', setupStep3: 'Restartuj televizor. Po restartu se může připojit automaticky.', setupStep4: 'Když automatické spojení neproběhne, klikni na SDB connect.'
   },
   en: {
-    brandEyebrow: 'DEVICE CONTROL / TIZEN', discover: 'Find TV automatically', autoReady: 'AUTO DISCOVERY READY', searching: 'SCANNING LOCAL NETWORK…', notFound: 'No Samsung TV found on the local network.', foundOne: 'TV found. Starting connection…', foundMany: 'Multiple TVs found. Select the correct TV.', offline: 'Disconnected', deviceHeading: 'DEVICE', connectTitle: 'Connect TV', ipLabel: 'TV IP address', check: 'Probe', notChecked: 'Not checked yet', pairConnect: 'Pair / connect', disconnect: 'Disconnect', pairHelp: 'On first connection, confirm the remote-control permission on the TV screen.', savedDevices: 'SAVED DEVICES', knownTvs: 'Known TVs', noDevices: 'No saved TV yet.', remoteLabel: 'REMOTE API / 8002', remoteTitle: 'Remote control', ok: 'OK', volume: 'VOLUME', channels: 'CHANNELS', remoteHint: 'Commands work after pairing on the local network. Some keys depend on TV firmware.', developerHeading: 'DEVELOPER TOOLS', developerTitle: 'App management', sdkStatus: 'SDK STATUS', toolchain: 'Tizen toolchain', detect: 'Detect', sdbConnect: 'SDB connect', deviceSerial: 'Connected device', developerModeHint: 'Developer Mode must be enabled in Apps on the TV. Enter this computer’s IP in the Developer IP field on TV.', packageManager: 'WGT PACKAGE MANAGER', installWgt: 'Install package', chooseWgt: 'Choose a .wgt file…', browse: 'Browse', install: 'Install to TV', appIdLabel: 'Application ID', launch: 'Launch', uninstall: 'Uninstall', listApps: 'List apps', firstSetup: 'FIRST-TIME SETUP', developerSetup: 'Enable Developer Mode', setupStep1: 'TV → Apps → quickly enter 12345.', setupStep2: 'Enable Developer Mode and enter this PC’s IPv4 address.', setupStep3: 'Restart the TV and allow the first SDB connection request.', setupStep4: 'Click SDB connect in the app using the TV IP.', limitsHint: 'The app does not provide root access or direct changes to closed service settings.', footerSecurity: 'The pairing token is stored with Windows secure storage.', savedConnect: 'Connect', forget: 'Remove', online: 'Connected', waiting: 'Waiting for TV confirmation…', notConnected: 'Inactive', checking: 'Checking…', paired: 'Paired', noSdb: 'Not found', connectedDevices: 'devices', ready: 'Ready', installDone: 'Installation completed.', runDone: 'Command sent.', uninstallDone: 'Uninstall completed.', appsDone: 'App list loaded.'
+    brandEyebrow: 'DEVICE CONTROL / TIZEN', discover: 'Find TV automatically', autoReady: 'AUTO DISCOVERY READY', searching: 'SCANNING LOCAL NETWORK…', notFound: 'No Samsung TV found on the local network.', foundOne: 'TV found. Starting connection…', foundMany: 'Multiple TVs found. Select the correct TV.', offline: 'Disconnected', deviceHeading: 'DEVICE', connectTitle: 'Connect TV', ipLabel: 'TV IP address', check: 'Probe', notChecked: 'Not checked yet', pairConnect: 'Connect and pair', disconnect: 'Disconnect', pairHelp: 'If the TV asks to allow remote control, approve it with the TV remote.', savedDevices: 'SAVED DEVICES', knownTvs: 'Known TVs', noDevices: 'No saved TV yet.', remoteLabel: 'REMOTE API / 8002', remoteTitle: 'Remote control', ok: 'OK', volume: 'VOLUME', channels: 'CHANNELS', remoteHint: 'Commands work after pairing on the local network. Some keys depend on TV firmware.', developerHeading: 'DEVELOPER TOOLS', developerTitle: 'App management', sdkStatus: 'SDK STATUS', toolchain: 'Tizen toolchain', detect: 'Detect', sdbConnect: 'SDB connect', deviceSerial: 'Connected device', developerModeHint: 'Developer Mode must be enabled in Apps on the TV. Enter this computer’s IP in the Developer IP field on TV.', packageManager: 'WGT PACKAGE MANAGER', installWgt: 'Install package', chooseWgt: 'Choose a .wgt file…', browse: 'Browse', install: 'Install to TV', appIdLabel: 'Application ID', launch: 'Launch', uninstall: 'Uninstall', listApps: 'List apps', firstSetup: 'FIRST-TIME SETUP', developerSetup: 'Enable Developer Mode', setupStep1: 'TV → Apps → quickly enter 12345.', setupStep2: 'Enable Developer Mode and enter this PC’s IPv4 address.', setupStep3: 'Restart the TV and allow the first SDB connection request.', setupStep4: 'Click SDB connect in the app using the TV IP.', limitsHint: 'The app does not provide root access or direct changes to closed service settings.', footerSecurity: 'The pairing token is stored with Windows secure storage.', savedConnect: 'Connect', forget: 'Remove', online: 'Connected', waiting: 'Waiting for TV confirmation…', notConnected: 'Inactive', checking: 'Checking…', paired: 'Paired', noSdb: 'Not found', connectedDevices: 'devices', ready: 'Ready', installDone: 'Installation completed.', runDone: 'Command sent.', uninstallDone: 'Uninstall completed.', appsDone: 'App list loaded.', guideEyebrow: 'EASY CONNECTION', guideHeading: 'Connect your computer to the TV', guideIntro: 'Connect the TV and computer to the same home Wi-Fi or router. We will guide you through discovery and pairing.', stepNetworkTitle: 'Same local network', stepNetworkText: 'The TV and computer must use the same router.', stepFindTitle: 'Find your TV', stepFindText: 'We will look for Samsung TVs on your local network.', stepPairTitle: 'Approve pairing', stepPairText: 'If the TV asks for permission, approve remote control.', guideInitialHelp: 'Turn on the TV and keep it connected to the same network as this computer.', manualIpSummary: 'TV not found? Enter its IP address', manualIpHelp: 'Find the IP address in the TV network settings. After entering it, continue directly to pairing.', developerAccordionTitle: 'I want to install my own apps', developerAccordionText: 'Installing .wgt packages requires one extra Developer Mode setup on the TV.', copyIp: 'Copy IP', copyIpDone: 'IP address copied.', pcIpUnavailable: 'This computer’s IP address is not available yet.', sdbOptionalHint: 'Remote control does not require Tizen Studio. Installing custom apps does require Developer Mode and SDB.', sdbConnected: 'Developer SDB connection is active. The TV is ready for app installation.', sdbNeedsDeveloperMode: 'TV remote control works. To install apps, enable Developer Mode and restart the TV.', guideNow: 'Now', guideNext: 'Next', guideDone: 'Done', guideRetry: 'Check', guideSearching: 'Searching for Samsung TVs on your local network. This may take a moment.', guideChoose: 'More than one TV was found. Select the one you want to connect.', guideFound: 'Your TV is ready. Continue to pairing.', guidePairing: 'Look at the TV screen. If a permission prompt appears, choose Allow.', guideConnected: 'All set. The TV is connected and remote control is active.', guideNotFound: 'No TV found. Make sure it is on and connected to the same Wi-Fi/LAN as this computer. Search again or enter its IP manually.', guideError: 'Could not connect. Check the network and any permission prompt on the TV, then try again.', guideManualReady: 'The IP address is entered. Continue to connect and pair.', developerModeHint: 'On the TV, open Apps → App Settings, enter 12345, enable Developer Mode and enter this computer’s IP address.', setupStep1: 'On the TV, open Apps → App Settings and enter 12345.', setupStep2: 'Turn Developer Mode on, enter this computer’s IP address and confirm OK.', setupStep3: 'Restart the TV. The app can reconnect automatically afterwards.', setupStep4: 'If automatic connection does not work, click SDB connect.'
   }
 };
 
@@ -27,6 +27,7 @@ function setTextLanguage() {
   $$('[data-i18n]').forEach((element) => { element.textContent = t(element.dataset.i18n); });
   $$('[data-i18n-placeholder]').forEach((element) => { element.placeholder = t(element.dataset.i18nPlaceholder); });
   $('#languageToggle').textContent = language === 'cs' ? 'EN' : 'CZ';
+  setConnectionGuide(guideState, guideMessage);
 }
 function notify(message, error = false) {
   const toast = $('#toast');
@@ -42,8 +43,43 @@ function setBusy(value) {
   $('#disconnectButton').disabled = value || !activeHost;
 }
 function setRemoteEnabled(value) {
-  $$('[data-key]').forEach((button) => { button.disabled = !value; });
+  $('[data-key]').forEach((button) => { button.disabled = !value; });
+  $('#remoteSurface').hidden = !value;
+  $('#disconnectButton').hidden = !value;
+  $('#connectButton').hidden = value || !$('#tvIp').value.trim();
   $('#disconnectButton').disabled = !value;
+}
+
+function setConnectionGuide(state, message = '') {
+  guideState = state;
+  guideMessage = message;
+  const states = {
+    idle: ['current', 'pending', 'pending'],
+    searching: ['complete', 'current', 'pending'],
+    choose: ['complete', 'current', 'pending'],
+    found: ['complete', 'complete', 'current'],
+    pairing: ['complete', 'complete', 'current'],
+    connected: ['complete', 'complete', 'complete'],
+    notFound: ['complete', 'error', 'pending'],
+    error: ['complete', 'complete', 'error']
+  };
+  const labels = { current: t('guideNow'), pending: t('guideNext'), complete: t('guideDone'), error: t('guideRetry') };
+  const steps = [
+    ['#guideStepNetwork', '#guideNetworkState'],
+    ['#guideStepFind', '#guideFindState'],
+    ['#guideStepPair', '#guidePairState']
+  ];
+  (states[state] ?? states.idle).forEach((value, index) => {
+    const [stepSelector, labelSelector] = steps[index];
+    const step = $(stepSelector);
+    step.classList.toggle('is-current', value === 'current');
+    step.classList.toggle('is-complete', value === 'complete');
+    step.classList.toggle('is-error', value === 'error');
+    $(labelSelector).textContent = labels[value];
+  });
+  const feedback = $('#guideFeedback');
+  feedback.textContent = message || t(state === 'connected' ? 'guideConnected' : state === 'pairing' ? 'guidePairing' : state === 'notFound' ? 'guideNotFound' : state === 'error' ? 'guideError' : state === 'searching' ? 'guideSearching' : state === 'choose' ? 'guideChoose' : state === 'found' ? 'guideFound' : 'guideInitialHelp');
+  feedback.classList.toggle('is-error', state === 'error' || state === 'notFound');
 }
 function setConnectionStatus(state, message = '') {
   const pill = $('#connectionStatus');
@@ -83,7 +119,15 @@ async function loadDevices() {
     const connect = document.createElement('button');
     connect.className = 'pill-button secondary';
     connect.textContent = t('savedConnect');
-    connect.addEventListener('click', () => { $('#tvIp').value = device.host; $('#sdbIp').value = device.host; connectTv(); });
+    connect.addEventListener('click', () => {
+      $('#tvIp').value = device.host;
+      $('#sdbIp').value = device.host;
+      $('#foundDevicePanel').hidden = false;
+      $('#connectButton').hidden = false;
+      $('#deviceMeta').textContent = `${device.name || 'Samsung TV'}${device.model ? ` · ${device.model}` : ''} · ${device.host}`;
+      setConnectionGuide('found', t('guideFound'));
+      connectTv();
+    });
     const remove = document.createElement('button');
     remove.className = 'pill-button subtle';
     remove.textContent = t('forget');
@@ -99,26 +143,44 @@ async function probeTv() {
   if (!host) return notify('Zadej IP adresu televizoru.', true);
   setBusy(true);
   $('#deviceMeta').textContent = t('checking');
+  setConnectionGuide('searching', t('guideSearching'));
   try {
     const info = await window.tvManager.probeTv(host);
+    $('#foundDevicePanel').hidden = false;
+    $('#discoveredTvs').hidden = true;
+    $('#connectButton').hidden = false;
     $('#deviceMeta').textContent = `${info.name}${info.model ? ` · ${info.model}` : ''} · ${info.ip}`;
     $('#sdbIp').value = host;
     await updateNetworkInfo(host);
+    setConnectionGuide('found', t('guideManualReady'));
     notify('TV odpovídá na síťové diagnostice.');
   } catch (error) {
     $('#deviceMeta').textContent = error.message;
+    setConnectionGuide('notFound', error.message);
     notify(error.message, true);
   } finally { setBusy(false); }
 }
 
 async function discoverTv({ autoConnect = false } = {}) {
   setBusy(true);
+  $('#foundDevicePanel').hidden = true;
+  $('#connectButton').hidden = true;
   $('#discoveryStatus').textContent = t('searching');
   $('#deviceMeta').textContent = t('searching');
+  setConnectionGuide('searching', t('guideSearching'));
   try {
     discoveredDevices = await window.tvManager.discoverTvs();
     const select = $('#discoveredTvs');
     select.replaceChildren();
+
+    if (discoveredDevices.length > 1) {
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = language === 'cs' ? 'Vyber televizor…' : 'Select a TV…';
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      select.append(placeholder);
+    }
     for (const device of discoveredDevices) {
       const option = document.createElement('option');
       option.value = device.host;
@@ -130,29 +192,39 @@ async function discoverTv({ autoConnect = false } = {}) {
       select.hidden = true;
       $('#discoveryStatus').textContent = '0 TV';
       $('#deviceMeta').textContent = t('notFound');
+      $('#tvIp').value = '';
+      $('#sdbIp').value = '';
+      setConnectionGuide('notFound', t('guideNotFound'));
       notify(t('notFound'), true);
       return;
     }
 
+    $('#foundDevicePanel').hidden = false;
     select.hidden = discoveredDevices.length < 2;
-    const first = discoveredDevices[0];
-    $('#tvIp').value = first.host;
-    $('#sdbIp').value = first.host;
-    $('#deviceMeta').textContent = `${first.name}${first.model ? ` · ${first.model}` : ''} · ${first.host}`;
-    await updateNetworkInfo(first.host);
     $('#discoveryStatus').textContent = `${discoveredDevices.length} TV`;
 
     if (discoveredDevices.length > 1) {
+      $('#tvIp').value = '';
+      $('#sdbIp').value = '';
       $('#deviceMeta').textContent = t('foundMany');
+      setConnectionGuide('choose', t('guideChoose'));
       notify(t('foundMany'));
-    } else if (autoConnect) {
-      notify(t('foundOne'));
-    } else {
-      notify('Televizor nalezen.');
+      return;
     }
+
+    const first = discoveredDevices[0];
+    $('#tvIp').value = first.host;
+    $('#sdbIp').value = first.host;
+    $('#connectButton').hidden = false;
+    $('#deviceMeta').textContent = `${first.name}${first.model ? ` · ${first.model}` : ''} · ${first.host}`;
+    await updateNetworkInfo(first.host);
+    setConnectionGuide('found', t('guideFound'));
+    if (autoConnect) notify(t('foundOne'));
+    else notify('Televizor nalezen. Pokračuj tlačítkem Připojit a spárovat.');
   } catch (error) {
     $('#discoveryStatus').textContent = 'ERROR';
     $('#deviceMeta').textContent = error.message;
+    setConnectionGuide('notFound', error.message);
     notify(error.message, true);
   } finally {
     setBusy(false);
@@ -172,14 +244,28 @@ async function updateNetworkInfo(targetHost = '') {
       addressEl.dataset.ip = selected.address;
       addressEl.dataset.interface = selected.interfaceName ?? '';
       addressEl.title = (info.addresses ?? []).map((entry) => `${entry.address} (${entry.interfaceName})`).join('\n');
+      $('#copyPcIp').disabled = false;
     } else {
-      addressEl.textContent = 'IP počítače se nepodařilo zjistit.';
+      addressEl.textContent = t('pcIpUnavailable');
       delete addressEl.dataset.ip;
       delete addressEl.dataset.interface;
+      $('#copyPcIp').disabled = true;
     }
   } catch (error) {
     const addressEl = $('#pcAddress');
     if (addressEl) addressEl.textContent = error.message;
+    $('#copyPcIp').disabled = true;
+  }
+}
+
+async function copyPcIp() {
+  const address = $('#pcAddress').dataset.ip;
+  if (!address) return notify(t('pcIpUnavailable'), true);
+  try {
+    await window.tvManager.copyText(address);
+    notify(t('copyIpDone'));
+  } catch (error) {
+    notify(error.message, true);
   }
 }
 
@@ -188,34 +274,43 @@ async function autoSdbConnect(host) {
   autoSdbAttemptedHost = host;
   try {
     const tools = await window.tvManager.locateTools();
-    if (!tools.sdb) return;
+    if (!tools.sdb) {
+      $('#sdbConnectionStatus').textContent = t('sdbOptionalHint');
+      return;
+    }
     const result = await window.tvManager.connectSdb(host);
     $('#appOutput').textContent = [result.stdout, result.stderr].filter(Boolean).join('\n') || 'SDB connected.';
+    $('#sdbConnectionStatus').textContent = t('sdbConnected');
     await refreshSdbDevices();
   } catch (error) {
-    // Remote control remains usable when Developer Mode is not enabled on the TV.
-    $('#appOutput').textContent = `Automatické SDB připojení: ${error.message}\n\nPro správu aplikací zapni Developer Mode v Apps na televizoru a nastav IP tohoto PC: ${$('#pcAddress')?.dataset?.ip || 'nezjištěna'}.`;
+    // Remote control remains usable when Developer Mode has not been enabled.
+    $('#sdbConnectionStatus').textContent = t('sdbNeedsDeveloperMode');
+    $('#appOutput').textContent = `Automatické SDB připojení: ${error.message}\n\nPro instalaci aplikací zapni Developer Mode na TV, zadej IP tohoto počítače a restartuj TV. IP počítače: ${$('#pcAddress')?.dataset?.ip || 'nezjištěna'}.`;
   }
 }
 
 async function connectTv() {
   const host = $('#tvIp').value.trim();
-  if (!host) return notify('Zadej IP adresu televizoru.', true);
+  if (!host) return notify('Nejprve vyhledej televizor nebo zadej jeho IP adresu.', true);
   setBusy(true);
   $('#sdbIp').value = host;
+  $('#foundDevicePanel').hidden = false;
   await updateNetworkInfo(host);
   setRemoteEnabled(false);
+  setConnectionGuide('pairing', t('guidePairing'));
   setConnectionStatus('waiting-for-tv');
   try {
     await window.tvManager.connectTv(host);
     activeHost = host;
     setRemoteEnabled(true);
+    setConnectionGuide('connected', t('guideConnected'));
     setConnectionStatus('connected');
     await loadDevices();
     await autoSdbConnect(host);
   } catch (error) {
+    setRemoteEnabled(false);
+    setConnectionGuide('error', `${t('guideError')} ${error.message}`);
     setConnectionStatus('error', error.message);
-    notify(error.message, true);
   } finally { setBusy(false); }
 }
 
@@ -235,7 +330,10 @@ async function detectTools() {
     $('#sdbDot').classList.toggle('error', !tools.sdb);
     $('#tizenDot').classList.toggle('online', Boolean(tools.tizen));
     $('#tizenDot').classList.toggle('error', !tools.tizen);
-    notify(tools.sdb && tools.tizen ? 'SDB i Tizen CLI nalezeny.' : 'Některé nástroje chybí. Zkontroluj instalaci Tizen Studio.');
+    $('#sdbConnectionStatus').textContent = tools.sdb
+      ? 'SDB je připravené. Po zapnutí Developer Mode se připojí k TV.'
+      : t('sdbOptionalHint');
+    notify(tools.sdb && tools.tizen ? 'SDB i Tizen CLI nalezeny.' : 'Ovládání TV funguje i bez Tizen Studio.');
   } catch (error) { notify(error.message, true); }
 }
 
@@ -265,8 +363,13 @@ async function sdbConnect() {
   try {
     const result = await window.tvManager.connectSdb(host);
     $('#appOutput').textContent += [result.stdout, result.stderr].filter(Boolean).join('\n');
+    $('#sdbConnectionStatus').textContent = t('sdbConnected');
     await refreshSdbDevices();
-  } catch (error) { $('#appOutput').textContent += error.message; notify(error.message, true); }
+  } catch (error) {
+    $('#appOutput').textContent += error.message;
+    $('#sdbConnectionStatus').textContent = t('sdbNeedsDeveloperMode');
+    notify(error.message, true);
+  }
   finally { setBusy(false); }
 }
 
@@ -316,11 +419,20 @@ $('#discoveredTvs').addEventListener('change', () => {
   if (!device) return;
   $('#tvIp').value = device.host;
   $('#sdbIp').value = device.host;
+  $('#foundDevicePanel').hidden = false;
+  $('#connectButton').hidden = false;
   $('#deviceMeta').textContent = `${device.name}${device.model ? ` · ${device.model}` : ''} · ${device.host}`;
+  setConnectionGuide('found', t('guideFound'));
   updateNetworkInfo(device.host);
 });
 $('#connectButton').addEventListener('click', connectTv);
-$('#disconnectButton').addEventListener('click', async () => { await window.tvManager.disconnectTv(); activeHost = ''; setRemoteEnabled(false); setConnectionStatus('disconnected'); });
+$('#disconnectButton').addEventListener('click', async () => {
+  await window.tvManager.disconnectTv();
+  activeHost = '';
+  setRemoteEnabled(false);
+  setConnectionStatus('disconnected');
+  setConnectionGuide($('#tvIp').value.trim() ? 'found' : 'idle', t('guideFound'));
+});
 $('#refreshDevices').addEventListener('click', loadDevices);
 $('#checkTools').addEventListener('click', detectTools);
 $('#sdbConnect').addEventListener('click', sdbConnect);
@@ -330,17 +442,37 @@ $('#installWgt').addEventListener('click', installWgt);
 $('#runApp').addEventListener('click', runApp);
 $('#uninstallApp').addEventListener('click', uninstallApp);
 $('#listApps').addEventListener('click', listApps);
-$('#tvIp').addEventListener('change', () => { $('#sdbIp').value = $('#tvIp').value; updateNetworkInfo($('#tvIp').value.trim()); });
+$('#tvIp').addEventListener('input', () => {
+  const host = $('#tvIp').value.trim();
+  $('#sdbIp').value = host;
+  $('#connectButton').hidden = !host;
+  if (host) {
+    $('#foundDevicePanel').hidden = false;
+    setConnectionGuide('found', t('guideManualReady'));
+  }
+});
+$('#tvIp').addEventListener('change', () => updateNetworkInfo($('#tvIp').value.trim()));
+$('#copyPcIp').addEventListener('click', copyPcIp);
 $$('[data-key]').forEach((button) => button.addEventListener('click', () => remoteKey(button.dataset.key)));
 window.tvManager.onTvStatus((status) => {
   if (status.state === 'connected') {
     activeHost = status.host;
     setRemoteEnabled(true);
+    setConnectionGuide('connected', t('guideConnected'));
     setConnectionStatus('connected');
     loadDevices();
-  } else if (status.state === 'waiting-for-tv') setConnectionStatus('waiting-for-tv');
-  else if (status.state === 'error') setConnectionStatus('error', status.message);
-  else if (status.state === 'disconnected') { activeHost = ''; setRemoteEnabled(false); setConnectionStatus('disconnected'); }
+  } else if (status.state === 'waiting-for-tv') {
+    setConnectionGuide('pairing', t('guidePairing'));
+    setConnectionStatus('waiting-for-tv');
+  } else if (status.state === 'error') {
+    setConnectionGuide('error', `${t('guideError')} ${status.message || ''}`);
+    setConnectionStatus('error', status.message);
+  } else if (status.state === 'disconnected') {
+    activeHost = '';
+    setRemoteEnabled(false);
+    setConnectionStatus('disconnected');
+    setConnectionGuide($('#tvIp').value.trim() ? 'found' : 'idle', t('guideFound'));
+  }
   else if (status.state === 'warning') notify(status.message, true);
 });
 
@@ -361,7 +493,10 @@ async function autoInitialize() {
       $('#sdbIp').value = saved.host;
       try {
         const info = await window.tvManager.probeTv(saved.host);
+        $('#foundDevicePanel').hidden = false;
+        $('#connectButton').hidden = false;
         $('#deviceMeta').textContent = `${info.name}${info.model ? ` · ${info.model}` : ''} · ${info.ip}`;
+        setConnectionGuide('found', t('guideFound'));
         await connectTv();
         return;
       } catch {
