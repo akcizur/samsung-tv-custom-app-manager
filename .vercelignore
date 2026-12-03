@@ -1,0 +1,9 @@
+.git
+.github
+desktop
+.build
+.vercel
+.vercel-build-source
+vercel-dist
+data
+*.log

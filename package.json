@@ -11,6 +11,7 @@
     "start": "node scripts/run-web-manager.mjs start",
     "check": "node scripts/run-web-manager.mjs check",
     "test": "node scripts/run-web-manager.mjs test",
+    "vercel:build": "node scripts/build-vercel.mjs",
     "desktop:install": "npm --prefix desktop install",
     "desktop:start": "npm --prefix desktop start",
     "desktop:test": "npm --prefix desktop test",

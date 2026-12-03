@@ -8,7 +8,14 @@ on:
       - 'releases/patches/**'
       - 'scripts/apply-v0.2.1.mjs'
       - 'scripts/run-web-manager.mjs'
+      - 'scripts/build-vercel.mjs'
       - 'package.json'
+      - 'package-lock.json'
+      - 'vercel.json'
+      - '.nvmrc'
+      - '.vercelignore'
+      - 'README.md'
+      - 'docs/**'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: [main]
@@ -27,10 +34,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Verify repository-root commands
         run: |
+          npm ci
           npm run check
           npm test
+      - name: Build Vercel static website
+        run: |
+          npm run vercel:build
+          test -s vercel-dist/index.html
+          test ! -e vercel-dist/server
+          test ! -e vercel-dist/data
+          test ! -e vercel-dist/package.json
+          test "$(find vercel-dist -type f | wc -l)" -gt 0
       - name: Extract source baseline
         run: |
           mkdir -p "$RUNNER_TEMP/source"

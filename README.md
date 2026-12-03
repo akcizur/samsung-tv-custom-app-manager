@@ -9,7 +9,7 @@ A local-first Windows toolkit for Samsung Tizen TV applications (.wgt). Initial 
 - Extensions & icon packs: https://akcizur.github.io/samsung-tv-custom-app-manager/extensions/
 - Repository: https://github.com/akcizur/samsung-tv-custom-app-manager
 
-GitHub Pages hosts the public website and documentation. Desktop tools run locally on Windows because SDB and the Tizen CLI must reach the TV over the same LAN.
+GitHub Pages and Vercel host the public static website. Desktop tools and the Web/SDB manager run locally on Windows because Samsung TV discovery, the Remote API and SDB require access to the same private LAN.
 
 ## Current releases
 
@@ -31,6 +31,20 @@ npm run desktop:start
 ```
 
 The guide checks the local network, finds Samsung TVs, lets you choose the correct device and tells you when to approve pairing on the TV screen. Remote control works independently of Developer Mode. Installing custom `.wgt` apps is optional and requires the separate Developer Mode setup described inside the app.
+
+## Deploy the public website to Vercel
+
+The repository includes a ready-made `vercel.json`, pinned Node.js 22 build environment, a reproducible static build command and CI verification.
+
+1. Open [Vercel New Project](https://vercel.com/new).
+2. Import `akcizur/samsung-tv-custom-app-manager`.
+3. Keep Root Directory as `./`.
+4. Use the configured commands: `npm ci --ignore-scripts --no-audit --no-fund` and `npm run vercel:build`.
+5. Set the output directory to `vercel-dist` and deploy `main` as Production.
+
+No environment variables are needed. Full setup notes: [docs/VERCEL-DEPLOY.md](docs/VERCEL-DEPLOY.md).
+
+**Important:** Vercel hosts the public website only. The local manager, Samsung TV discovery/pairing and SDB/WGT installation remain on the Windows computer. A public cloud function cannot reach devices on your private home network.
 
 ## Run the Web/SDB manager
 
