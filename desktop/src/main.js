@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
@@ -94,6 +94,14 @@ function requestJson(host, port, secure) {
   });
 }
 
+ipcMain.handle('clipboard:write-text', (_event, text) => {
+  const value = String(text ?? '');
+  if (!value || value.length > 64 || /[\r\n\0]/.test(value)) {
+    throw new Error('Neplatný text pro schránku.');
+  }
+  clipboard.writeText(value);
+  return true;
+});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('devices:list', () => store.list());
 ipcMain.handle('devices:remove', async (_event, host) => {
