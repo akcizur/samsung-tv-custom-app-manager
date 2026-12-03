@@ -3,7 +3,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 const api = Object.freeze({
-  getVersion: () => ipcRenderer.invoke('app:version'),\n  copyText: (text) => ipcRenderer.invoke('clipboard:write-text', text),
+  getVersion: () => ipcRenderer.invoke('app:version'),
+  copyText: (text) => ipcRenderer.invoke('clipboard:write-text', text),
   getDevices: () => ipcRenderer.invoke('devices:list'),
   removeDevice: (host) => ipcRenderer.invoke('devices:remove', host),
   connectTv: (host) => ipcRenderer.invoke('tv:connect', host),
