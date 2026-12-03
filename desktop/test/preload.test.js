@@ -38,6 +38,8 @@ test('preload executes with the sandbox Electron require and exposes only the in
   });
   assert.equal(exposedName, 'tvManager');
   assert.equal(typeof exposedApi.discoverTvs, 'function');
+  assert.equal(typeof exposedApi.copyText, 'function');
+  assert.deepEqual(await exposedApi.copyText('192.168.1.40'), { channel: 'clipboard:write-text', args: ['192.168.1.40'] });
   assert.equal(typeof exposedApi.connectTv, 'function');
   assert.equal(typeof exposedApi.installWgt, 'function');
   assert.deepEqual(await exposedApi.getVersion(), { channel: 'app:version', args: [] });
