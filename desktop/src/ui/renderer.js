@@ -6,6 +6,7 @@ let selectedWgt = '';
 let busy = false;
 let discoveredDevices = [];
 let sdbConnectedHost = '';
+let connectingHost = '';
 let guideState = 'idle';
 
 if (!window.tvManager) {
@@ -293,6 +294,7 @@ async function connectTv() {
   const host = $('#tvIp').value.trim();
   if (!host) return notify('Nejprve vyhledej televizor nebo zadej jeho IP adresu.', true);
   activeHost = '';
+  connectingHost = host;
   setBusy(true);
   $('#sdbIp').value = host;
   $('#foundDevicePanel').hidden = false;
@@ -302,6 +304,7 @@ async function connectTv() {
   setConnectionStatus('waiting-for-tv');
   try {
     await window.tvManager.connectTv(host);
+    connectingHost = '';
     activeHost = host;
     setRemoteEnabled(true);
     setConnectionGuide('connected', t('guideConnected'));
@@ -310,11 +313,15 @@ async function connectTv() {
     if ($('#developerToolsPanel').open) await autoSdbConnect(host);
     return true;
   } catch (error) {
+    connectingHost = '';
     setRemoteEnabled(false);
     setConnectionGuide('error', `${t('guideError')} ${error.message}`);
     setConnectionStatus('error', error.message);
     return false;
-  } finally { setBusy(false); }
+  } finally {
+    connectingHost = '';
+    setBusy(false);
+  }
 }
 
 async function remoteKey(key) {
@@ -435,7 +442,7 @@ $('#disconnectButton').addEventListener('click', async () => {
   activeHost = '';
   setRemoteEnabled(false);
   setConnectionStatus('disconnected');
-  setConnectionGuide($('#tvIp').value.trim() ? 'found' : 'idle', t('guideFound'));
+  setConnectionGuide($('#tvIp').value.trim() ? 'found' : 'idle', t('guideDisconnected'));
 });
 $('#refreshDevices').addEventListener('click', loadDevices);
 $('#checkTools').addEventListener('click', detectTools);
@@ -479,6 +486,7 @@ window.tvManager.onTvStatus((status) => {
     setConnectionGuide('error', `${t('guideError')} ${status.message || ''}`);
     setConnectionStatus('error', status.message);
   } else if (status.state === 'disconnected') {
+    if (connectingHost) return;
     activeHost = '';
     setRemoteEnabled(false);
     setConnectionStatus('disconnected');
