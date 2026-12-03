@@ -113,3 +113,59 @@ h2 { font-size: 16px; font-weight: 620; letter-spacing: -.025em; margin: 5px 0 0
 .toast.error { border-color: rgba(240,138,138,.25); color: #ffc0c0; }
 @media (max-width: 1120px) { .workspace { grid-template-columns: 1fr; max-width: 900px; } .topbar { padding: 0 24px; } .workspace { padding: 25px 24px; } .footer-bar { padding: 16px 24px; } }
 @media (max-width: 620px) { .topbar { height: 70px; padding: 0 16px; } .brand-mark { width: 27px; height: 27px; } .brand-name { font-size: 13px; } .workspace { padding: 20px 14px; } .surface { border-radius: 16px; padding: 17px; } .topbar-right { gap: 7px; } .status-pill { padding: 7px 9px; } .version { display: none; } .remote-layout { gap: 32px; } .remote-actions { grid-template-columns: 1fr; } .footer-bar { padding: 14px; flex-wrap: wrap; } .footer-bar span:nth-child(2) { order: 3; width: 100%; } .device-select-row { align-items: stretch; flex-wrap: wrap; } .device-select-row .field-label { width: 100%; } }
+
+
+/* Guided first connection */
+.guide-intro h2 { margin-top: 8px; font-size: 22px; letter-spacing: -.045em; }
+.guide-intro p { margin: 8px 0 0; max-width: 48ch; color: var(--muted); font-size: 11px; line-height: 1.65; }
+.connection-checklist { display: grid; gap: 7px; margin-top: 20px; }
+.guide-step { display: grid; grid-template-columns: 29px minmax(0,1fr) auto; align-items: center; gap: 11px; padding: 10px 11px; border: 1px solid rgba(255,255,255,.055); border-radius: 13px; background: rgba(0,0,0,.13); transition: border-color .18s, background .18s; }
+.guide-step-number { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid rgba(255,255,255,.13); border-radius: 50%; color: var(--muted); font: 11px ui-monospace, monospace; }
+.guide-step-copy { display: grid; gap: 3px; min-width: 0; }
+.guide-step-copy strong { color: #e7e9ec; font-size: 10px; font-weight: 680; }
+.guide-step-copy small { color: var(--quiet); font-size: 9px; line-height: 1.45; }
+.guide-step-state { color: var(--quiet); font-size: 8px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.guide-step.is-current { border-color: rgba(215,255,118,.24); background: rgba(215,255,118,.045); }
+.guide-step.is-current .guide-step-number { color: #171b10; background: var(--accent); border-color: transparent; }
+.guide-step.is-current .guide-step-state, .guide-step.is-complete .guide-step-state { color: var(--accent); }
+.guide-step.is-complete .guide-step-number { color: var(--accent); border-color: rgba(215,255,118,.35); }
+.guide-step.is-error { border-color: rgba(240,138,138,.25); }
+.guide-step.is-error .guide-step-number, .guide-step.is-error .guide-step-state { color: var(--danger); border-color: rgba(240,138,138,.32); }
+.discover-primary { margin-top: 17px; min-height: 46px; font-size: 12px; }
+.guide-feedback { margin-top: 11px; padding: 10px 12px; border-radius: 11px; background: rgba(255,255,255,.035); color: #b6bbc3; font-size: 10px; line-height: 1.6; }
+.guide-feedback.is-error { color: #ffc0c0; background: rgba(240,138,138,.07); }
+.found-device-panel { margin-top: 12px; padding: 0 12px 10px; border: 1px solid rgba(215,255,118,.16); border-radius: 13px; background: rgba(215,255,118,.035); }
+.found-device-panel .device-meta { color: #e5e9dd; font-size: 11px; padding-top: 11px; }
+.found-device-panel .full-input { margin-top: 9px; margin-bottom: 0; }
+.connection-actions { align-items: center; }
+.connection-actions .micro-label { margin-left: auto; }
+.manual-connection { margin-top: 16px; border-top: 1px solid rgba(255,255,255,.065); padding-top: 13px; }
+.manual-connection summary { color: #aeb4bd; font-size: 10px; font-weight: 650; cursor: pointer; list-style: none; }
+.manual-connection summary::-webkit-details-marker { display: none; }
+.manual-connection summary::after { content: '+'; float: right; color: var(--accent); font-size: 15px; line-height: 10px; }
+.manual-connection[open] summary::after { content: '−'; }
+.manual-connection-content { padding-top: 14px; }
+.manual-connection-content .helper-text { margin-top: 9px; }
+.remote-surface[hidden] { display: none !important; }
+.developer-accordion { border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: linear-gradient(145deg, rgba(33,35,40,.82), rgba(20,22,25,.82)); box-shadow: inset 0 1px rgba(255,255,255,.025), 0 14px 40px rgba(0,0,0,.14); }
+.developer-accordion-summary { min-height: 120px; padding: 21px; display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; list-style: none; }
+.developer-accordion-summary::-webkit-details-marker { display: none; }
+.developer-accordion-summary > span:first-child { display: grid; gap: 7px; }
+.developer-accordion-summary strong { font-size: 15px; font-weight: 650; letter-spacing: -.025em; }
+.developer-accordion-summary small { color: var(--quiet); font-size: 10px; line-height: 1.5; max-width: 46ch; }
+.developer-accordion-summary > .micro-label { white-space: nowrap; border: 1px solid var(--line); padding: 7px 10px; border-radius: 99px; }
+.developer-accordion[open] .developer-accordion-summary { border-bottom: 1px solid var(--line); }
+.developer-accordion-content { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.developer-accordion-content .surface { box-shadow: none; background: rgba(0,0,0,.13); border-radius: 14px; }
+.network-address-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.network-address-row .network-address { flex: 1; min-width: 0; overflow-wrap: anywhere; margin-top: 0; }
+.network-address-row .pill-button { flex: 0 0 auto; }
+.sdb-connection-status { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,.035); }
+@media (max-width: 620px) {
+  .guide-step { grid-template-columns: 27px minmax(0,1fr); }
+  .guide-step-state { grid-column: 2; }
+  .connection-actions .micro-label { width: 100%; margin: 3px 0 0; }
+  .developer-accordion-summary { min-height: 0; padding: 18px; }
+  .developer-accordion-content { padding: 10px; }
+  .network-address-row { align-items: flex-start; flex-direction: column; }
+}
