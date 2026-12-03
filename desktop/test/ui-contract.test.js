@@ -24,8 +24,8 @@ test('every renderer ID selector exists in the shipped HTML', async () => {
   assert.doesNotMatch(renderer, /autoConnect/);
   assert.match(renderer, /if \(\$\('#developerToolsPanel'\)\.open\) await autoSdbConnect\(host\)/);
   const connectFlow = renderer.slice(renderer.indexOf('async function connectTv'), renderer.indexOf('async function remoteKey'));
-  assert.doesNotMatch(connectFlow, /autoSdbConnect/);
-  assert.match(renderer, /connectingHost\) return/);
+  assert.match(connectFlow, /if \\(\\$\\('#developerToolsPanel'\\)\\.open\\) await autoSdbConnect\\(host\\)/);
+  assert.match(renderer, /connectingHost\\) return/);
 });
 
 test('every renderer bridge method is exposed by the sandboxed preload', async () => {
