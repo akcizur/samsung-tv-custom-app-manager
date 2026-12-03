@@ -5,7 +5,8 @@ let activeHost = '';
 let selectedWgt = '';
 let busy = false;
 let discoveredDevices = [];
-let autoSdbAttemptedHost = '';\nlet guideState = 'idle';\nlet guideMessage = '';
+let sdbConnectedHost = '';
+let guideState = 'idle';
 
 if (!window.tvManager) {
   document.body.innerHTML = '<main style="max-width:760px;margin:12vh auto;padding:32px;color:#eee;font:16px/1.6 system-ui"><h1>Samsung TV Manager se nepodařilo spustit</h1><p>Chybí zabezpečený komunikační modul aplikace. Zavři aplikaci a nainstaluj aktuální verzi. Pokud problém přetrvá, odešli diagnostický log.</p></main>';
@@ -14,10 +15,10 @@ if (!window.tvManager) {
 
 const translations = {
   cs: {
-    brandEyebrow: 'DEVICE CONTROL / TIZEN', discover: 'Najít televizor v síti', autoReady: 'PŘIPRAVENO K VYHLEDÁNÍ', searching: 'HLEDÁM V SÍTI…', notFound: 'Samsung TV nebyla v lokální síti nalezena.', foundOne: 'Televizor nalezen. Spouštím připojení…', foundMany: 'Nalezeno více televizorů. Vyber správný televizor.', offline: 'Odpojeno', deviceHeading: 'ZAŘÍZENÍ', connectTitle: 'Připojit televizor', ipLabel: 'IP adresa televizoru', check: 'Ověřit', notChecked: 'Zatím neověřeno', pairConnect: 'Připojit a spárovat', disconnect: 'Odpojit', pairHelp: 'Pokud TV zobrazí dotaz na povolení ovládání, potvrď jej dálkovým ovladačem televizoru.', savedDevices: 'ULOŽENÁ ZAŘÍZENÍ', knownTvs: 'Známé televizory', noDevices: 'Zatím žádná uložená TV.', remoteLabel: 'REMOTE API / 8002', remoteTitle: 'Dálkový ovladač', ok: 'OK', volume: 'HLASITOST', channels: 'KANÁLY', remoteHint: 'Povely fungují po spárování v lokální síti. Některé klávesy závisí na firmware TV.', developerHeading: 'VOLITELNÉ NASTAVENÍ', developerTitle: 'Další možnosti', sdkStatus: 'SDK STATUS', toolchain: 'Tizen toolchain', detect: 'Detekovat', sdbConnect: 'SDB connect', deviceSerial: 'Připojené zařízení', developerModeHint: 'Developer Mode musí být povolený v Apps na TV. Do pole Developer IP zadej IP adresu tohoto počítače.', packageManager: 'WGT PACKAGE MANAGER', installWgt: 'Instalace balíčku', chooseWgt: 'Vyber .wgt soubor…', browse: 'Vybrat', install: 'Instalovat do TV', appIdLabel: 'Application ID', launch: 'Spustit', uninstall: 'Odinstalovat', listApps: 'Výpis aplikací', firstSetup: 'PRVNÍ NASTAVENÍ', developerSetup: 'Aktivace Developer Mode', setupStep1: 'TV → Apps → rychle zadej 12345.', setupStep2: 'Zapni Developer Mode a zadej IPv4 tohoto PC.', setupStep3: 'Restartuj TV a povol připojení při prvním SDB požadavku.', setupStep4: 'V aplikaci spusť SDB connect na IP televizoru.', limitsHint: 'Aplikace nepovoluje root přístup ani přímou změnu uzavřených servisních nastavení.', footerSecurity: 'Párovací token je ukládán pomocí Windows secure storage.', savedConnect: 'Připojit', forget: 'Odebrat', online: 'Připojeno', waiting: 'Čeká na potvrzení na TV…', notConnected: 'Neaktivní', checking: 'Kontroluji…', paired: 'Spárováno', noSdb: 'Není nalezeno', connectedDevices: 'zařízení', ready: 'Připraveno', installDone: 'Instalace dokončena.', runDone: 'Povel odeslán.', uninstallDone: 'Odinstalace dokončena.', appsDone: 'Výpis aplikací načten.', guideEyebrow: 'JEDNODUCHÉ PŘIPOJENÍ', guideHeading: 'Propoj počítač s televizorem', guideIntro: 'Připoj TV a počítač ke stejné domácí Wi-Fi nebo routeru. Vyhledání a párování provedeme společně.', stepNetworkTitle: 'Stejná domácí síť', stepNetworkText: 'TV i počítač musí být připojené ke stejnému routeru.', stepFindTitle: 'Najít televizor', stepFindText: 'Vyhledáme dostupné Samsung TV v lokální síti.', stepPairTitle: 'Potvrdit párování', stepPairText: 'Na TV případně potvrď dotaz na povolení ovládání.', guideInitialHelp: 'Zapni televizor a nech ji připojenou ke stejné síti jako počítač.', manualIpSummary: 'Televizor se nenašel? Zadat IP ručně', manualIpHelp: 'IP adresu najdeš v nastavení sítě televizoru. Po zadání můžeš pokračovat přímo k párování.', developerAccordionTitle: 'Chci instalovat vlastní aplikace', developerAccordionText: 'Pro instalaci .wgt balíčků je potřeba ještě jednou zapnout Developer Mode.', copyIp: 'Kopírovat IP', copyIpDone: 'IP adresa byla zkopírována.', pcIpUnavailable: 'IP tohoto počítače zatím není k dispozici.', sdbOptionalHint: 'Ovládání TV nevyžaduje Tizen Studio. Pro instalaci vlastních aplikací je ale potřeba Developer Mode a SDB.', sdbConnected: 'Vývojářské spojení SDB je aktivní. TV je připravena pro instalaci aplikací.', sdbNeedsDeveloperMode: 'Ovládání TV funguje. Pro instalaci aplikací ještě zapni Developer Mode a restartuj televizor.', guideNow: 'Teď', guideNext: 'Další', guideDone: 'Hotovo', guideRetry: 'Zkontrolovat', guideSearching: 'Hledám Samsung TV v místní síti. Může to chvíli trvat.', guideChoose: 'Našel jsem více televizorů. Vyber tu, kterou chceš připojit.', guideFound: 'Televizor je připravený. Pokračuj párováním.', guidePairing: 'Podívej se na obrazovku TV. Pokud se zobrazí žádost o povolení, potvrď ji tlačítkem Povolit / Allow.', guideConnected: 'Hotovo. Televizor je připojený a ovládání je aktivní.', guideNotFound: 'Televizor se nenašel. Zkontroluj, že je zapnutý a připojený ke stejné Wi-Fi/LAN jako počítač. Potom hledání zopakuj nebo zadej IP ručně.', guideError: 'Připojení se nepodařilo. Zkontroluj síť a případné potvrzení na TV, pak to zkus znovu.', guideManualReady: 'IP adresa je zadaná. Pokračuj připojením a párováním.', developerModeHint: 'Na TV otevři Apps → App Settings, zadej 12345, zapni Developer Mode a vlož IP tohoto počítače.', setupStep1: 'Na TV otevři Apps → App Settings a zadej 12345.', setupStep2: 'Zapni Developer Mode, vlož IP tohoto počítače a potvrď OK.', setupStep3: 'Restartuj televizor a počkej, až znovu naběhne.', setupStep4: 'Když automatické spojení neproběhne, klikni na SDB connect.'
+    brandEyebrow: 'DEVICE CONTROL / TIZEN', discover: 'Najít televizor v síti', autoReady: 'PŘIPRAVENO K VYHLEDÁNÍ', searching: 'HLEDÁM V SÍTI…', notFound: 'Samsung TV nebyla v lokální síti nalezena.', foundOne: 'Televizor nalezen. Spouštím připojení…', foundMany: 'Nalezeno více televizorů. Vyber správný televizor.', offline: 'Odpojeno', deviceHeading: 'ZAŘÍZENÍ', connectTitle: 'Připojit televizor', ipLabel: 'IP adresa televizoru', check: 'Ověřit', notChecked: 'Zatím neověřeno', pairConnect: 'Připojit a spárovat', disconnect: 'Odpojit', pairHelp: 'Pokud TV zobrazí dotaz na povolení ovládání, potvrď jej dálkovým ovladačem televizoru.', savedDevices: 'ULOŽENÁ ZAŘÍZENÍ', knownTvs: 'Známé televizory', noDevices: 'Zatím žádná uložená TV.', remoteLabel: 'REMOTE API / 8002', remoteTitle: 'Dálkový ovladač', ok: 'OK', volume: 'HLASITOST', channels: 'KANÁLY', remoteHint: 'Povely fungují po spárování v lokální síti. Některé klávesy závisí na firmware TV.', developerHeading: 'VOLITELNÉ NASTAVENÍ', developerTitle: 'Další možnosti', sdkStatus: 'SDK STATUS', toolchain: 'Tizen toolchain', detect: 'Detekovat', sdbConnect: 'SDB connect', deviceSerial: 'Připojené zařízení', developerModeHint: 'Developer Mode musí být povolený v Apps na TV. Do pole Developer IP zadej IP adresu tohoto počítače.', packageManager: 'WGT PACKAGE MANAGER', installWgt: 'Instalace balíčku', chooseWgt: 'Vyber .wgt soubor…', browse: 'Vybrat', install: 'Instalovat do TV', appIdLabel: 'Application ID', launch: 'Spustit', uninstall: 'Odinstalovat', listApps: 'Výpis aplikací', firstSetup: 'PRVNÍ NASTAVENÍ', developerSetup: 'Aktivace Developer Mode', setupStep1: 'TV → Apps → rychle zadej 12345.', setupStep2: 'Zapni Developer Mode a zadej IPv4 tohoto PC.', setupStep3: 'Restartuj TV a povol připojení při prvním SDB požadavku.', setupStep4: 'V aplikaci spusť SDB connect na IP televizoru.', limitsHint: 'Aplikace nepovoluje root přístup ani přímou změnu uzavřených servisních nastavení.', footerSecurity: 'Párovací token je ukládán pomocí Windows secure storage.', savedConnect: 'Připojit', forget: 'Odebrat', online: 'Připojeno', waiting: 'Čeká na potvrzení na TV…', notConnected: 'Neaktivní', checking: 'Kontroluji…', paired: 'Spárováno', noSdb: 'Není nalezeno', connectedDevices: 'zařízení', ready: 'Připraveno', installDone: 'Instalace dokončena.', runDone: 'Povel odeslán.', uninstallDone: 'Odinstalace dokončena.', appsDone: 'Výpis aplikací načten.', guideEyebrow: 'JEDNODUCHÉ PŘIPOJENÍ', guideHeading: 'Propoj počítač s televizorem', guideIntro: 'Připoj TV a počítač ke stejné domácí Wi-Fi nebo routeru. Vyhledání a párování provedeme společně.', stepNetworkTitle: 'Stejná domácí síť', stepNetworkText: 'TV i počítač musí být připojené ke stejnému routeru.', stepFindTitle: 'Najít televizor', stepFindText: 'Vyhledáme dostupné Samsung TV v lokální síti.', stepPairTitle: 'Potvrdit párování', stepPairText: 'Na TV případně potvrď dotaz na povolení ovládání.', guideInitialHelp: 'Zapni televizor a nech ji připojenou ke stejné síti jako počítač.', manualIpSummary: 'Televizor se nenašel? Zadat IP ručně', manualIpHelp: 'IP adresu najdeš v nastavení sítě televizoru. Po zadání můžeš pokračovat přímo k párování.', developerAccordionTitle: 'Chci instalovat vlastní aplikace', developerAccordionText: 'Pro instalaci .wgt balíčků je potřeba ještě jednou zapnout Developer Mode.', copyIp: 'Kopírovat IP', copyIpDone: 'IP adresa byla zkopírována.', pcIpUnavailable: 'IP tohoto počítače zatím není k dispozici.', sdbOptionalHint: 'Ovládání TV nevyžaduje Tizen Studio. Pro instalaci vlastních aplikací je ale potřeba Developer Mode a SDB.', sdbConnected: 'Vývojářské spojení SDB je aktivní. TV je připravena pro instalaci aplikací.', sdbNeedsDeveloperMode: 'Ovládání TV funguje. Pro instalaci aplikací ještě zapni Developer Mode a restartuj televizor.', guideNow: 'Teď', guideNext: 'Další', guideDone: 'Hotovo', guideRetry: 'Zkontrolovat', guideSearching: 'Hledám Samsung TV v místní síti. Může to chvíli trvat.', guideChoose: 'Našel jsem více televizorů. Vyber tu, kterou chceš připojit.', guideFound: 'Televizor je připravený. Pokračuj párováním.', guidePairing: 'Podívej se na obrazovku TV. Pokud se zobrazí žádost o povolení, potvrď ji tlačítkem Povolit / Allow.', guideConnected: 'Hotovo. Televizor je připojený a ovládání je aktivní.', guideNotFound: 'Televizor se nenašel. Ověř, že je zapnutý a ve stejné domácí síti jako počítač. Zkus znovu hledat, případně zadej IP ručně. U oddělených Wi-Fi sítí může hledání blokovat izolace klientů nebo firewall.', guideError: 'Připojení se nepodařilo. Zkontroluj síť a případné potvrzení na TV, pak to zkus znovu.', guideManualReady: 'IP adresa je zadaná. Pokračuj připojením a párováním.', developerModeHint: 'Na TV otevři Apps → App Settings, zadej 12345, zapni Developer Mode a vlož IP tohoto počítače.', setupStep1: 'Na TV otevři Apps → App Settings a zadej 12345.', setupStep2: 'Zapni Developer Mode, vlož IP tohoto počítače a potvrď OK.', setupStep3: 'Restartuj televizor a počkej, až znovu naběhne.', setupStep4: 'Když automatické spojení neproběhne, klikni na SDB connect.'
   },
   en: {
-    brandEyebrow: 'DEVICE CONTROL / TIZEN', discover: 'Find TV automatically', autoReady: 'AUTO DISCOVERY READY', searching: 'SCANNING LOCAL NETWORK…', notFound: 'No Samsung TV found on the local network.', foundOne: 'TV found. Starting connection…', foundMany: 'Multiple TVs found. Select the correct TV.', offline: 'Disconnected', deviceHeading: 'DEVICE', connectTitle: 'Connect TV', ipLabel: 'TV IP address', check: 'Probe', notChecked: 'Not checked yet', pairConnect: 'Connect and pair', disconnect: 'Disconnect', pairHelp: 'If the TV asks to allow remote control, approve it with the TV remote.', savedDevices: 'SAVED DEVICES', knownTvs: 'Known TVs', noDevices: 'No saved TV yet.', remoteLabel: 'REMOTE API / 8002', remoteTitle: 'Remote control', ok: 'OK', volume: 'VOLUME', channels: 'CHANNELS', remoteHint: 'Commands work after pairing on the local network. Some keys depend on TV firmware.', developerHeading: 'OPTIONAL SETUP', developerTitle: 'More options', sdkStatus: 'SDK STATUS', toolchain: 'Tizen toolchain', detect: 'Detect', sdbConnect: 'SDB connect', deviceSerial: 'Connected device', developerModeHint: 'Developer Mode must be enabled in Apps on the TV. Enter this computer’s IP in the Developer IP field on TV.', packageManager: 'WGT PACKAGE MANAGER', installWgt: 'Install package', chooseWgt: 'Choose a .wgt file…', browse: 'Browse', install: 'Install to TV', appIdLabel: 'Application ID', launch: 'Launch', uninstall: 'Uninstall', listApps: 'List apps', firstSetup: 'FIRST-TIME SETUP', developerSetup: 'Enable Developer Mode', setupStep1: 'TV → Apps → quickly enter 12345.', setupStep2: 'Enable Developer Mode and enter this PC’s IPv4 address.', setupStep3: 'Restart the TV and allow the first SDB connection request.', setupStep4: 'Click SDB connect in the app using the TV IP.', limitsHint: 'The app does not provide root access or direct changes to closed service settings.', footerSecurity: 'The pairing token is stored with Windows secure storage.', savedConnect: 'Connect', forget: 'Remove', online: 'Connected', waiting: 'Waiting for TV confirmation…', notConnected: 'Inactive', checking: 'Checking…', paired: 'Paired', noSdb: 'Not found', connectedDevices: 'devices', ready: 'Ready', installDone: 'Installation completed.', runDone: 'Command sent.', uninstallDone: 'Uninstall completed.', appsDone: 'App list loaded.', guideEyebrow: 'EASY CONNECTION', guideHeading: 'Connect your computer to the TV', guideIntro: 'Connect the TV and computer to the same home Wi-Fi or router. We will guide you through discovery and pairing.', stepNetworkTitle: 'Same local network', stepNetworkText: 'The TV and computer must use the same router.', stepFindTitle: 'Find your TV', stepFindText: 'We will look for Samsung TVs on your local network.', stepPairTitle: 'Approve pairing', stepPairText: 'If the TV asks for permission, approve remote control.', guideInitialHelp: 'Turn on the TV and keep it connected to the same network as this computer.', manualIpSummary: 'TV not found? Enter its IP address', manualIpHelp: 'Find the IP address in the TV network settings. After entering it, continue directly to pairing.', developerAccordionTitle: 'I want to install my own apps', developerAccordionText: 'Installing .wgt packages requires one extra Developer Mode setup on the TV.', copyIp: 'Copy IP', copyIpDone: 'IP address copied.', pcIpUnavailable: 'This computer’s IP address is not available yet.', sdbOptionalHint: 'Remote control does not require Tizen Studio. Installing custom apps does require Developer Mode and SDB.', sdbConnected: 'Developer SDB connection is active. The TV is ready for app installation.', sdbNeedsDeveloperMode: 'TV remote control works. To install apps, enable Developer Mode and restart the TV.', guideNow: 'Now', guideNext: 'Next', guideDone: 'Done', guideRetry: 'Check', guideSearching: 'Searching for Samsung TVs on your local network. This may take a moment.', guideChoose: 'More than one TV was found. Select the one you want to connect.', guideFound: 'Your TV is ready. Continue to pairing.', guidePairing: 'Look at the TV screen. If a permission prompt appears, choose Allow.', guideConnected: 'All set. The TV is connected and remote control is active.', guideNotFound: 'No TV found. Make sure it is on and connected to the same Wi-Fi/LAN as this computer. Search again or enter its IP manually.', guideError: 'Could not connect. Check the network and any permission prompt on the TV, then try again.', guideManualReady: 'The IP address is entered. Continue to connect and pair.', developerModeHint: 'On the TV, open Apps → App Settings, enter 12345, enable Developer Mode and enter this computer’s IP address.', setupStep1: 'On the TV, open Apps → App Settings and enter 12345.', setupStep2: 'Turn Developer Mode on, enter this computer’s IP address and confirm OK.', setupStep3: 'Restart the TV and wait until it has fully started again.', setupStep4: 'If automatic connection does not work, click SDB connect.'
+    brandEyebrow: 'DEVICE CONTROL / TIZEN', discover: 'Find TV automatically', autoReady: 'AUTO DISCOVERY READY', searching: 'SCANNING LOCAL NETWORK…', notFound: 'No Samsung TV found on the local network.', foundOne: 'TV found. Starting connection…', foundMany: 'Multiple TVs found. Select the correct TV.', offline: 'Disconnected', deviceHeading: 'DEVICE', connectTitle: 'Connect TV', ipLabel: 'TV IP address', check: 'Probe', notChecked: 'Not checked yet', pairConnect: 'Connect and pair', disconnect: 'Disconnect', pairHelp: 'If the TV asks to allow remote control, approve it with the TV remote.', savedDevices: 'SAVED DEVICES', knownTvs: 'Known TVs', noDevices: 'No saved TV yet.', remoteLabel: 'REMOTE API / 8002', remoteTitle: 'Remote control', ok: 'OK', volume: 'VOLUME', channels: 'CHANNELS', remoteHint: 'Commands work after pairing on the local network. Some keys depend on TV firmware.', developerHeading: 'OPTIONAL SETUP', developerTitle: 'More options', sdkStatus: 'SDK STATUS', toolchain: 'Tizen toolchain', detect: 'Detect', sdbConnect: 'SDB connect', deviceSerial: 'Connected device', developerModeHint: 'Developer Mode must be enabled in Apps on the TV. Enter this computer’s IP in the Developer IP field on TV.', packageManager: 'WGT PACKAGE MANAGER', installWgt: 'Install package', chooseWgt: 'Choose a .wgt file…', browse: 'Browse', install: 'Install to TV', appIdLabel: 'Application ID', launch: 'Launch', uninstall: 'Uninstall', listApps: 'List apps', firstSetup: 'FIRST-TIME SETUP', developerSetup: 'Enable Developer Mode', setupStep1: 'TV → Apps → quickly enter 12345.', setupStep2: 'Enable Developer Mode and enter this PC’s IPv4 address.', setupStep3: 'Restart the TV and allow the first SDB connection request.', setupStep4: 'Click SDB connect in the app using the TV IP.', limitsHint: 'The app does not provide root access or direct changes to closed service settings.', footerSecurity: 'The pairing token is stored with Windows secure storage.', savedConnect: 'Connect', forget: 'Remove', online: 'Connected', waiting: 'Waiting for TV confirmation…', notConnected: 'Inactive', checking: 'Checking…', paired: 'Paired', noSdb: 'Not found', connectedDevices: 'devices', ready: 'Ready', installDone: 'Installation completed.', runDone: 'Command sent.', uninstallDone: 'Uninstall completed.', appsDone: 'App list loaded.', guideEyebrow: 'EASY CONNECTION', guideHeading: 'Connect your computer to the TV', guideIntro: 'Connect the TV and computer to the same home Wi-Fi or router. We will guide you through discovery and pairing.', stepNetworkTitle: 'Same local network', stepNetworkText: 'The TV and computer must use the same router.', stepFindTitle: 'Find your TV', stepFindText: 'We will look for Samsung TVs on your local network.', stepPairTitle: 'Approve pairing', stepPairText: 'If the TV asks for permission, approve remote control.', guideInitialHelp: 'Turn on the TV and keep it connected to the same network as this computer.', manualIpSummary: 'TV not found? Enter its IP address', manualIpHelp: 'Find the IP address in the TV network settings. After entering it, continue directly to pairing.', developerAccordionTitle: 'I want to install my own apps', developerAccordionText: 'Installing .wgt packages requires one extra Developer Mode setup on the TV.', copyIp: 'Copy IP', copyIpDone: 'IP address copied.', pcIpUnavailable: 'This computer’s IP address is not available yet.', sdbOptionalHint: 'Remote control does not require Tizen Studio. Installing custom apps does require Developer Mode and SDB.', sdbConnected: 'Developer SDB connection is active. The TV is ready for app installation.', sdbNeedsDeveloperMode: 'TV remote control works. To install apps, enable Developer Mode and restart the TV.', guideNow: 'Now', guideNext: 'Next', guideDone: 'Done', guideRetry: 'Check', guideSearching: 'Searching for Samsung TVs on your local network. This may take a moment.', guideChoose: 'More than one TV was found. Select the one you want to connect.', guideFound: 'Your TV is ready. Continue to pairing.', guidePairing: 'Look at the TV screen. If a permission prompt appears, choose Allow.', guideConnected: 'All set. The TV is connected and remote control is active.', guideNotFound: 'No TV found. Make sure it is on and connected to the same home network as this computer. Search again or enter its IP manually. Guest Wi-Fi isolation or a firewall can block discovery.', guideError: 'Could not connect. Check the network and any permission prompt on the TV, then try again.', guideManualReady: 'The IP address is entered. Continue to connect and pair.', developerModeHint: 'On the TV, open Apps → App Settings, enter 12345, enable Developer Mode and enter this computer’s IP address.', setupStep1: 'On the TV, open Apps → App Settings and enter 12345.', setupStep2: 'Turn Developer Mode on, enter this computer’s IP address and confirm OK.', setupStep3: 'Restart the TV and wait until it has fully started again.', setupStep4: 'If automatic connection does not work, click SDB connect.'
   }
 };
 
@@ -54,7 +55,6 @@ function setRemoteEnabled(value) {
 
 function setConnectionGuide(state, message = '') {
   guideState = state;
-  guideMessage = message;
   const states = {
     idle: ['current', 'pending', 'pending'],
     searching: ['complete', 'current', 'pending'],
@@ -272,8 +272,7 @@ async function copyPcIp() {
 }
 
 async function autoSdbConnect(host) {
-  if (!host || autoSdbAttemptedHost === host) return;
-  autoSdbAttemptedHost = host;
+  if (!host || sdbConnectedHost === host) return;
   try {
     const tools = await window.tvManager.locateTools();
     if (!tools.sdb) {
@@ -281,6 +280,7 @@ async function autoSdbConnect(host) {
       return;
     }
     const result = await window.tvManager.connectSdb(host);
+    sdbConnectedHost = host;
     $('#appOutput').textContent = [result.stdout, result.stderr].filter(Boolean).join('\n') || 'SDB connected.';
     $('#sdbConnectionStatus').textContent = t('sdbConnected');
     await refreshSdbDevices();
@@ -307,12 +307,13 @@ async function connectTv() {
     setRemoteEnabled(true);
     setConnectionGuide('connected', t('guideConnected'));
     setConnectionStatus('connected');
-    await loadDevices();
-    await autoSdbConnect(host);
+    await loadDevices().catch((error) => notify(error.message, true));
+    return true;
   } catch (error) {
     setRemoteEnabled(false);
     setConnectionGuide('error', `${t('guideError')} ${error.message}`);
     setConnectionStatus('error', error.message);
+    return false;
   } finally { setBusy(false); }
 }
 
@@ -321,7 +322,7 @@ async function remoteKey(key) {
   catch (error) { notify(error.message, true); }
 }
 
-async function detectTools() {
+async function detectTools({ silent = false } = {}) {
   $('#sdbPath').textContent = t('checking');
   $('#tizenPath').textContent = t('checking');
   try {
@@ -335,7 +336,7 @@ async function detectTools() {
     $('#sdbConnectionStatus').textContent = tools.sdb
       ? 'SDB je připravené. Po zapnutí Developer Mode se připojí k TV.'
       : t('sdbOptionalHint');
-    notify(tools.sdb && tools.tizen ? 'SDB i Tizen CLI nalezeny.' : 'Ovládání TV funguje i bez Tizen Studio.');
+    if (!silent) notify(tools.sdb && tools.tizen ? 'SDB i Tizen CLI nalezeny.' : 'Ovládání TV funguje i bez Tizen Studio.');
   } catch (error) { notify(error.message, true); }
 }
 
@@ -364,6 +365,7 @@ async function sdbConnect() {
   $('#appOutput').textContent = `sdb connect ${host}:26101\n`;
   try {
     const result = await window.tvManager.connectSdb(host);
+    sdbConnectedHost = host;
     $('#appOutput').textContent += [result.stdout, result.stderr].filter(Boolean).join('\n');
     $('#sdbConnectionStatus').textContent = t('sdbConnected');
     await refreshSdbDevices();
@@ -437,6 +439,11 @@ $('#disconnectButton').addEventListener('click', async () => {
 });
 $('#refreshDevices').addEventListener('click', loadDevices);
 $('#checkTools').addEventListener('click', detectTools);
+$('#developerToolsPanel').addEventListener('toggle', async () => {
+  if (!$('#developerToolsPanel').open) return;
+  await detectTools({ silent: true });
+  if (activeHost) await autoSdbConnect(activeHost);
+});
 $('#sdbConnect').addEventListener('click', sdbConnect);
 $('#refreshSdb').addEventListener('click', refreshSdbDevices);
 $('#chooseWgt').addEventListener('click', chooseWgt);
@@ -488,10 +495,12 @@ async function autoInitialize() {
     $('#appVersion').textContent = `v${version}`;
     await loadDevices();
     await updateNetworkInfo();
-    await detectTools();
 
     const devices = await window.tvManager.getDevices();
-    const saved = [...devices].sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))[0];
+    const saved = [...devices]
+      .filter((device) => device.paired)
+      .sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))[0];
+
     if (saved?.host) {
       $('#tvIp').value = saved.host;
       $('#sdbIp').value = saved.host;
@@ -500,14 +509,16 @@ async function autoInitialize() {
         $('#foundDevicePanel').hidden = false;
         $('#connectButton').hidden = false;
         $('#deviceMeta').textContent = `${info.name}${info.model ? ` · ${info.model}` : ''} · ${info.ip}`;
+        await updateNetworkInfo(saved.host);
         setConnectionGuide('found', t('guideFound'));
-        await connectTv();
-        return;
+        if (await connectTv()) return;
       } catch {
-        // A saved TV may have changed IP or be offline; discover it again below.
+        // The saved TV may be offline or have revoked pairing; continue with discovery.
       }
     }
-    await discoverTv({ autoConnect: true });
+
+    // Discovery is automatic, but first-time pairing always requires an explicit user click.
+    await discoverTv();
   } catch (error) {
     notify(`Automatické nastavení selhalo: ${error.message}`, true);
   }
