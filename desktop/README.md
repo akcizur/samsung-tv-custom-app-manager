@@ -1,4 +1,4 @@
-# Samsung TV Manager — Desktop v0.4.3
+# Samsung TV Manager — Desktop v0.4.4
 
 Windows desktop companion for Samsung Tizen TVs. The complete editable Electron source is stored directly in this folder.
 
@@ -13,6 +13,27 @@ Windows desktop companion for Samsung Tizen TVs. The complete editable Electron 
 - Stores approved Samsung pairing tokens with Windows secure storage.
 
 The first Samsung pairing still requires approval on the TV screen. Developer Mode must be enabled on the TV for SDB and app installation; no desktop app can safely or legitimately bypass those TV-side controls.
+
+## Guided TV connection
+
+The main screen is a three-step connection guide:
+
+1. Connect the TV and PC to the same home router (Wi-Fi or Ethernet).
+2. Select **Find TV on network**. If more than one TV is found, choose the correct one. If discovery cannot see the TV, expand the manual IP option and enter the address shown in the TV network settings.
+3. Select **Connect and pair**. Keep the TV on and approve the remote-control permission prompt on its screen if one appears.
+
+A successfully paired TV is saved locally. On later launches, the app checks the saved device and attempts to reconnect automatically. The remote control appears only after the connection is active.
+
+### Optional: install custom TV apps
+
+Remote control pairing and developer access are separate. To install `.wgt` packages, expand **I want to install my own apps** in the app:
+
+1. On the TV, open **Apps → App Settings** and enter `12345`.
+2. Turn Developer Mode on and enter the computer IP displayed by the app. The app selects the PC network adapter that shares the TV's subnet and can copy the IP to the clipboard.
+3. Confirm and restart the TV.
+4. The app attempts SDB automatically. If needed, use **SDB connect** manually.
+
+This is the standard Samsung TV development workflow; menu labels can vary by TV model and firmware. See [Samsung's TV device setup guide](https://developer.samsung.com/smarttv/develop/getting-started/using-sdk/tv-device.html).
 
 ## Features
 
@@ -40,7 +61,7 @@ npm run dist:win
 ```
 
 Outputs in `dist/`:
-- `Samsung TV Manager-0.4.3-x64.exe` — Windows installer
+- `Samsung TV Manager-0.4.4-x64.exe` — Windows installer
 
 Optional portable build: `npm run dist:portable`
 
