@@ -60,7 +60,7 @@ function setConnectionGuide(state, message = '') {
     found: ['complete', 'complete', 'current'],
     pairing: ['complete', 'complete', 'current'],
     connected: ['complete', 'complete', 'complete'],
-    notFound: ['complete', 'error', 'pending'],
+    notFound: ['current', 'error', 'pending'],
     error: ['complete', 'complete', 'error']
   };
   const labels = { current: t('guideNow'), pending: t('guideNext'), complete: t('guideDone'), error: t('guideRetry') };
