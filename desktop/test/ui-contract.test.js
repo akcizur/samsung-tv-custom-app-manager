@@ -20,6 +20,12 @@ test('every renderer ID selector exists in the shipped HTML', async () => {
   assert.match(html, /<details class="manual-connection">/);
   assert.match(html, /id="remoteSurface" hidden/);
   assert.match(html, /id="developerToolsPanel"/);
+  assert.match(renderer, /filter\(\(device\) => device\.paired\)/);
+  assert.doesNotMatch(renderer, /autoConnect/);
+  assert.match(renderer, /if \(\$\('#developerToolsPanel'\)\.open\) await autoSdbConnect\(host\)/);
+  const connectFlow = renderer.slice(renderer.indexOf('async function connectTv'), renderer.indexOf('async function remoteKey'));
+  assert.doesNotMatch(connectFlow, /autoSdbConnect/);
+  assert.match(renderer, /connectingHost\) return/);
 });
 
 test('every renderer bridge method is exposed by the sandboxed preload', async () => {
