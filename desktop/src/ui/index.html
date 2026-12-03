@@ -36,22 +36,56 @@
         </div>
 
         <section class="surface connection-surface">
-          <label for="tvIp" class="field-label" data-i18n="ipLabel">IP adresa televizoru</label>
-          <div class="connect-row">
-            <input id="tvIp" class="text-input" type="text" inputmode="url" autocomplete="off" placeholder="Automatické hledání v lokální síti" spellcheck="false" />
-            <button id="probeButton" class="pill-button secondary" type="button" data-i18n="check">Ověřit</button>
+          <div class="guide-intro">
+            <div class="eyebrow" data-i18n="guideEyebrow">JEDNODUCHÉ PŘIPOJENÍ</div>
+            <h2 data-i18n="guideHeading">Propoj počítač s televizorem</h2>
+            <p data-i18n="guideIntro">Připoj TV a počítač ke stejné domácí Wi-Fi nebo routeru. Vyhledání a párování provedeme společně.</p>
           </div>
-          <div class="button-row discovery-row">
-            <button id="discoverButton" class="pill-button secondary" type="button" data-i18n="discover">Najít TV automaticky</button>
-            <span class="micro-label" id="discoveryStatus" data-i18n="autoReady">AUTO DISCOVERY READY</span>
+
+          <div class="connection-checklist" aria-label="Postup připojení">
+            <div class="guide-step is-current" id="guideStepNetwork">
+              <span class="guide-step-number">1</span>
+              <span class="guide-step-copy"><strong data-i18n="stepNetworkTitle">Stejná domácí síť</strong><small data-i18n="stepNetworkText">TV i počítač musí být připojené ke stejnému routeru.</small></span>
+              <span class="guide-step-state" id="guideNetworkState">Teď</span>
+            </div>
+            <div class="guide-step" id="guideStepFind">
+              <span class="guide-step-number">2</span>
+              <span class="guide-step-copy"><strong data-i18n="stepFindTitle">Najít televizor</strong><small data-i18n="stepFindText">Vyhledáme dostupné Samsung TV v lokální síti.</small></span>
+              <span class="guide-step-state" id="guideFindState">Další</span>
+            </div>
+            <div class="guide-step" id="guideStepPair">
+              <span class="guide-step-number">3</span>
+              <span class="guide-step-copy"><strong data-i18n="stepPairTitle">Potvrdit párování</strong><small data-i18n="stepPairText">Na TV případně potvrď dotaz na povolení ovládání.</small></span>
+              <span class="guide-step-state" id="guidePairState">Další</span>
+            </div>
           </div>
-          <select id="discoveredTvs" class="text-input full-input" hidden aria-label="Nalezené televizory"><option value="">—</option></select>
-          <div class="device-meta" id="deviceMeta"><span data-i18n="notChecked">Zatím neověřeno</span></div>
-          <div class="button-row">
-            <button id="connectButton" class="pill-button primary" type="button" data-i18n="pairConnect">Spárovat / připojit</button>
-            <button id="disconnectButton" class="pill-button secondary" type="button" disabled data-i18n="disconnect">Odpojit</button>
+
+          <button id="discoverButton" class="pill-button primary wide-button discover-primary" type="button" data-i18n="discover">Najít televizor v síti</button>
+          <div class="guide-feedback" id="guideFeedback" role="status" aria-live="polite" data-i18n="guideInitialHelp">Zapni televizor a nech ji připojenou ke stejné síti jako počítač.</div>
+
+          <div class="found-device-panel" id="foundDevicePanel" hidden>
+            <div class="device-meta" id="deviceMeta"><span data-i18n="notChecked">Zatím neověřeno</span></div>
+            <select id="discoveredTvs" class="text-input full-input" hidden aria-label="Nalezené televizory"><option value="">—</option></select>
           </div>
-          <div class="helper-text" data-i18n="pairHelp">Při prvním připojení potvrď povolení ovládání na obrazovce televizoru.</div>
+
+          <div class="button-row connection-actions">
+            <button id="connectButton" class="pill-button primary" type="button" hidden data-i18n="pairConnect">Připojit a spárovat</button>
+            <button id="disconnectButton" class="pill-button secondary" type="button" hidden disabled data-i18n="disconnect">Odpojit</button>
+            <span class="micro-label" id="discoveryStatus" data-i18n="autoReady">PŘIPRAVENO K VYHLEDÁNÍ</span>
+          </div>
+
+          <details class="manual-connection">
+            <summary data-i18n="manualIpSummary">Televizor se nenašel? Zadat IP ručně</summary>
+            <div class="manual-connection-content">
+              <label for="tvIp" class="field-label" data-i18n="ipLabel">IP adresa televizoru</label>
+              <div class="connect-row">
+                <input id="tvIp" class="text-input" type="text" inputmode="url" autocomplete="off" placeholder="Např. 192.168.1.25" spellcheck="false" />
+                <button id="probeButton" class="pill-button secondary" type="button" data-i18n="check">Ověřit IP</button>
+              </div>
+              <div class="helper-text" data-i18n="manualIpHelp">IP adresu najdeš v nastavení sítě televizoru. Po zadání můžeš pokračovat přímo k párování.</div>
+            </div>
+          </details>
+          <div class="helper-text" data-i18n="pairHelp">Pokud TV zobrazí dotaz na povolení ovládání, potvrď jej dálkovým ovladačem televizoru.</div>
         </section>
 
         <section class="surface saved-surface">
@@ -65,7 +99,7 @@
           <div id="savedDevices" class="saved-list"><div class="empty-state" data-i18n="noDevices">Zatím žádná uložená TV.</div></div>
         </section>
 
-        <section class="surface remote-surface">
+        <section class="surface remote-surface" id="remoteSurface" hidden>
           <div class="surface-heading">
             <div>
               <div class="eyebrow" data-i18n="remoteLabel">REMOTE API / 8002</div>
@@ -118,7 +152,17 @@
           <span class="micro-label">SDB / 26101</span>
         </div>
 
-        <section class="surface developer-surface">
+        <details class="developer-accordion" id="developerToolsPanel">
+          <summary class="developer-accordion-summary">
+            <span>
+              <span class="eyebrow" data-i18n="developerHeading">VOLITELNÉ NASTAVENÍ</span>
+              <strong data-i18n="developerAccordionTitle">Chci instalovat vlastní aplikace</strong>
+              <small data-i18n="developerAccordionText">Pro instalaci .wgt balíčků je potřeba ještě jednou zapnout Developer Mode.</small>
+            </span>
+            <span class="micro-label">SDB / WGT</span>
+          </summary>
+          <div class="developer-accordion-content">
+            <section class="surface developer-surface">
           <div class="surface-heading">
             <div>
               <div class="eyebrow" data-i18n="sdkStatus">SDK STATUS</div>
@@ -139,8 +183,12 @@
             <select id="sdbDevice" class="text-input select-input"><option value="">—</option></select>
             <button id="refreshSdb" class="circle-button small" type="button" title="Refresh" aria-label="Refresh">↻</button>
           </div>
-          <div class="helper-text" data-i18n="developerModeHint">Developer Mode musí být povolený v Apps na TV. Do pole Developer IP zadej IP adresu tohoto počítače.</div>
-          <div class="helper-text network-address" id="pcAddress" aria-live="polite">Zjišťuji IP adresu tohoto počítače…</div>
+          <div class="helper-text" data-i18n="developerModeHint">Na TV otevři Apps → App Settings, zadej 12345, zapni Developer Mode a vlož IP tohoto počítače.</div>
+          <div class="network-address-row">
+              <div class="helper-text network-address" id="pcAddress" aria-live="polite">Zjišťuji IP adresu tohoto počítače…</div>
+              <button class="pill-button secondary small-pill" id="copyPcIp" type="button" disabled data-i18n="copyIp">Kopírovat IP</button>
+            </div>
+            <div class="helper-text sdb-connection-status" id="sdbConnectionStatus" aria-live="polite" data-i18n="sdbOptionalHint">Správa aplikací je volitelná. Pro ni je potřeba zapnout Developer Mode.</div>
         </section>
 
         <section class="surface app-surface">
@@ -171,13 +219,15 @@
           <div class="eyebrow" data-i18n="firstSetup">PRVNÍ NASTAVENÍ</div>
           <h2 data-i18n="developerSetup">Aktivace Developer Mode</h2>
           <ol class="setup-steps">
-            <li data-i18n="setupStep1">TV → Apps → rychle zadej 12345.</li>
-            <li data-i18n="setupStep2">Zapni Developer Mode a zadej IPv4 tohoto PC.</li>
-            <li data-i18n="setupStep3">Restartuj TV a povol připojení při prvním SDB požadavku.</li>
-            <li data-i18n="setupStep4">V aplikaci spusť SDB connect na IP televizoru.</li>
+            <li data-i18n="setupStep1">Na TV otevři Apps → App Settings a zadej 12345.</li>
+            <li data-i18n="setupStep2">Zapni Developer Mode, vlož IP tohoto počítače a potvrď OK.</li>
+            <li data-i18n="setupStep3">Restartuj televizor. Po restartu se může připojit automaticky.</li>
+            <li data-i18n="setupStep4">Když automatické spojení neproběhne, klikni na SDB connect.</li>
           </ol>
           <div class="helper-text" data-i18n="limitsHint">Aplikace nepovoluje root přístup ani přímou změnu uzavřených servisních nastavení.</div>
         </section>
+          </div>
+        </details>
       </section>
     </main>
 
