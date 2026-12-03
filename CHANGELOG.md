@@ -1,5 +1,15 @@
 # Changelog
 
+## Desktop 0.4.4 — Guided TV connection
+
+- Replaced the first-run connection controls with a three-step guide: same network, discover/select TV, approve pairing.
+- Made automatic network discovery the primary action and moved manual IP entry to a fallback disclosure.
+- Hid remote-control keys until pairing is complete and surfaced clear waiting, success and retry guidance.
+- Separated remote control pairing from optional Developer Mode / SDB setup for installing WGT apps.
+- Detects the PC IP address on the TV's subnet and adds a one-click copy action.
+- Added a one-click Windows launcher that installs desktop dependencies on first start.
+- Added UI and preload bridge contract assertions for the guided connection flow.
+
 ## 0.2.0 — Graphite Liquid Glass UI
 
 - Replaced the previous flat dark dashboard styling with a graphite Liquid Glass visual system.
