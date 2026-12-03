@@ -6,10 +6,10 @@ Windows desktop companion for Samsung Tizen TVs. The complete editable Electron 
 
 - Detects local PC IPv4 addresses and chooses the adapter that shares a subnet with the selected TV for Samsung Developer Mode setup.
 - Searches the local private network for Samsung TVs using SSDP and bounded IPv4 probes.
-- Reconnects to the last saved TV when it is reachable.
-- Automatically starts Samsung Remote API pairing when one TV is found.
+- Automatically reconnects only a TV whose pairing was previously approved and saved.
+- Shows a single explicit Connect and pair action after discovery; new pairing never starts automatically.
 - If more than one TV is found, presents a device selector instead of connecting to an arbitrary device.
-- Detects SDB and Tizen CLI installations, attempts SDB connection after TV discovery and refreshes the connected-device list.
+- Detects SDB and Tizen CLI only when the optional custom-app section is opened, then attempts SDB if a TV is already connected.
 - Stores approved Samsung pairing tokens with Windows secure storage.
 
 The first Samsung pairing still requires approval on the TV screen. Developer Mode must be enabled on the TV for SDB and app installation; no desktop app can safely or legitimately bypass those TV-side controls.
