@@ -15,7 +15,22 @@ GitHub Pages hosts the public website and documentation. Desktop tools run local
 
 **Web/SDB manager v0.2.1** — Graphite Liquid Glass dashboard, stricter IP/hostname validation and isolated API smoke tests.
 
-**Windows desktop manager v0.4.3** — Electron companion with a repaired sandboxed preload bridge, automatic Samsung TV discovery, TV-subnet-aware PC address selection, saved-TV reconnect and SDB auto-connect.
+**Windows desktop manager v0.4.4** — Electron companion with a repaired sandboxed preload bridge, automatic Samsung TV discovery, TV-subnet-aware PC address selection, saved-TV reconnect and SDB auto-connect.
+
+## Easiest way to connect to your TV
+
+For automatic TV discovery and guided remote pairing, use the Windows desktop app. The root Web/SDB manager is a separate local dashboard for WGT packages and SDB tools; it does not perform the Samsung remote-control pairing flow.
+
+**One-click start:** double-click `Start-Desktop.bat`. On first launch it installs the desktop dependencies automatically, then opens the connection guide.
+
+Or use PowerShell from the repository root:
+
+```powershell
+npm run desktop:install
+npm run desktop:start
+```
+
+The guide checks the local network, finds Samsung TVs, lets you choose the correct device and tells you when to approve pairing on the TV screen. Remote control works independently of Developer Mode. Installing custom `.wgt` apps is optional and requires the separate Developer Mode setup described inside the app.
 
 ## Run the Web/SDB manager
 
