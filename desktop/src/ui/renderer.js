@@ -96,8 +96,10 @@ function setConnectionStatus(state, message = '') {
 
 async function loadDevices() {
   const devices = await window.tvManager.getDevices();
+  const panel = $('#savedDevicesPanel');
   const root = $('#savedDevices');
   root.replaceChildren();
+  panel.hidden = devices.length === 0;
   if (!devices.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
