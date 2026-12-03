@@ -24,7 +24,7 @@ test('every renderer ID selector exists in the shipped HTML', async () => {
   assert.doesNotMatch(renderer, /autoConnect/);
   assert.match(renderer, /if \(\$\('#developerToolsPanel'\)\.open\) await autoSdbConnect\(host\)/);
   const connectFlow = renderer.slice(renderer.indexOf('async function connectTv'), renderer.indexOf('async function remoteKey'));
-  assert.match(connectFlow, /if \\(\\$\\('#developerToolsPanel'\\)\\.open\\) await autoSdbConnect\\(host\\)/);
+  assert.ok(connectFlow.includes("if ($('#developerToolsPanel').open) await autoSdbConnect(host)"));
   assert.match(renderer, /connectingHost\\) return/);
 });
 
