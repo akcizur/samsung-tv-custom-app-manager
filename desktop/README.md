@@ -1,4 +1,4 @@
-# Samsung TV Manager — Desktop v0.4.4
+# Samsung TV Manager — Desktop v0.4.5
 
 Windows desktop companion for Samsung Tizen TVs. The complete editable Electron source is stored directly in this folder.
 
@@ -15,6 +15,8 @@ Windows desktop companion for Samsung Tizen TVs. The complete editable Electron 
 The first Samsung pairing still requires approval on the TV screen. Developer Mode must be enabled on the TV for SDB and app installation; no desktop app can safely or legitimately bypass those TV-side controls.
 
 ## Guided TV connection
+The first connection is always user-confirmed. Automatic discovery can show a matching TV, but it does not open a new pairing request by itself. On later launches, the app only attempts automatic reconnection for a TV that has already been paired successfully. Developer tools and SDB checks are deferred until the optional custom-app section is opened.
+
 
 The main screen is a three-step connection guide:
 
@@ -61,7 +63,7 @@ npm run dist:win
 ```
 
 Outputs in `dist/`:
-- `Samsung TV Manager-0.4.4-x64.exe` — Windows installer
+- `Samsung TV Manager-0.4.5-x64.exe` — Windows installer
 
 Optional portable build: `npm run dist:portable`
 
