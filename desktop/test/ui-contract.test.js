@@ -19,6 +19,7 @@ test('every renderer ID selector exists in the shipped HTML', async () => {
   assert.match(html, /id="guideStepPair"/);
   assert.match(html, /<details class="manual-connection">/);
   assert.match(html, /id="remoteSurface" hidden/);
+  assert.match(html, /id="savedDevicesPanel" hidden/);
   assert.match(html, /id="developerToolsPanel"/);
   assert.match(renderer, /filter\(\(device\) => device\.paired\)/);
   assert.doesNotMatch(renderer, /autoConnect/);
