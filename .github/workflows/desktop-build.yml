@@ -49,7 +49,7 @@ jobs:
       - name: Install dependencies
         working-directory: desktop
         run: npm install --no-audit --no-fund
-      - name: Unit tests (exactly 19 expected)
+      - name: Unit tests (exactly 27 expected)
         working-directory: desktop
         shell: pwsh
         run: |
@@ -59,7 +59,7 @@ jobs:
           $testOutput | ForEach-Object { Write-Host $_ }
           if ($exitCode -ne 0) { throw "Unit tests failed with exit code $exitCode." }
           $testText = $testOutput -join "`n"
-          if ($testText -notmatch '(?m)^1\.\.19$') {
+          if ($testText -notmatch '(?m)^1\.\.27$') {
             throw "Expected exactly 17 discovered tests; the TAP summary was missing or had another count."
           }
       - name: Build Windows installer
@@ -78,7 +78,7 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: samsung-tv-manager-installer-windows-v0.4.6
+          name: samsung-tv-manager-installer-windows-v0.4.7
           path: |
             desktop/dist/*.exe
             desktop/dist/SHA256SUMS.txt

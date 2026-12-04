@@ -39,9 +39,18 @@ function notify(message, error = false) {
   clearTimeout(notify.timer);
   notify.timer = setTimeout(() => toast.classList.remove('visible'), 3200);
 }
+function updateSdbActionAvailability() {
+  const selected = $('#sdbDevice').selectedOptions?.[0];
+  const ready = Boolean(selected && selected.value && !selected.disabled);
+  ['#installWgt', '#runApp', '#uninstallApp', '#listApps'].forEach((selector) => {
+    $(selector).disabled = busy || !ready;
+  });
+}
+
 function setBusy(value) {
   busy = value;
-  ['#probeButton', '#connectButton', '#discoverButton', '#sdbConnect', '#installWgt', '#runApp', '#uninstallApp', '#listApps'].forEach((selector) => { $(selector).disabled = value; });
+  ['#probeButton', '#connectButton', '#discoverButton', '#sdbConnect'].forEach((selector) => { $(selector).disabled = value; });
+  updateSdbActionAvailability();
   $('#connectButton').hidden = Boolean(activeHost) || value || !$('#tvIp').value.trim();
   $('#disconnectButton').hidden = !activeHost;
   $('#disconnectButton').disabled = value || !activeHost;
@@ -358,13 +367,28 @@ async function refreshSdbDevices() {
     for (const device of devices) {
       const option = document.createElement('option');
       option.value = device.serial;
+      option.disabled = device.state !== 'device';
       option.textContent = `${device.serial} · ${device.state}${device.description ? ` · ${device.description}` : ''}`;
       select.append(option);
     }
-    if (devices.some((device) => device.serial === previous)) select.value = previous;
-    if (devices.length) notify(`${devices.length} ${t('connectedDevices')}.`);
-    else notify('SDB zatím nevidí žádné zařízení.');
-  } catch (error) { notify(error.message, true); }
+    const online = devices.filter((device) => device.state === 'device');
+    const targetHost = $('#sdbIp').value.trim() || $('#tvIp').value.trim();
+    const targetSerial = targetHost ? `${targetHost}:26101` : '';
+    select.value = online.some((device) => device.serial === previous)
+      ? previous
+      : online.some((device) => device.serial === targetSerial)
+        ? targetSerial
+        : online.length === 1
+          ? online[0].serial
+          : '';
+    updateSdbActionAvailability();
+    if (online.length) notify(`${online.length} ${t('connectedDevices')} online.`);
+    else if (devices.length) notify('SDB zařízení byla nalezena, ale žádné není online. Zkontroluj autorizaci nebo restart TV.', true);
+    else notify('SDB zatím nevidí žádné zařízení.', true);
+  } catch (error) {
+    updateSdbActionAvailability();
+    notify(error.message, true);
+  }
 }
 
 async function sdbConnect() {
@@ -455,6 +479,7 @@ $('#developerToolsPanel').addEventListener('toggle', async () => {
 });
 $('#sdbConnect').addEventListener('click', sdbConnect);
 $('#refreshSdb').addEventListener('click', refreshSdbDevices);
+$('#sdbDevice').addEventListener('change', updateSdbActionAvailability);
 $('#chooseWgt').addEventListener('click', chooseWgt);
 $('#installWgt').addEventListener('click', installWgt);
 $('#runApp').addEventListener('click', runApp);
@@ -499,6 +524,7 @@ window.tvManager.onTvStatus((status) => {
 
 setTextLanguage();
 setRemoteEnabled(false);
+updateSdbActionAvailability();
 async function autoInitialize() {
   try {
     const version = await window.tvManager.getVersion();

@@ -43,6 +43,12 @@ export function parseSdbDevices(output) {
     }).filter(Boolean);
 }
 
+
+export function validateSdbSerial(value) {
+  const serial = String(value ?? '').trim();
+  return serial.length > 0 && serial.length <= 128 && /^[A-Za-z0-9._:-]+$/.test(serial);
+}
+
 export function validateAppId(value) {
   return /^[A-Za-z0-9_-]{3,80}\.[A-Za-z0-9_-]{3,80}$/.test(String(value ?? '').trim());
 }

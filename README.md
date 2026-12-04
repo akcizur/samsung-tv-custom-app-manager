@@ -15,7 +15,7 @@ GitHub Pages and Vercel host the public static website. Desktop tools and the We
 
 **Web/SDB manager v0.2.1** — Graphite Liquid Glass dashboard, stricter IP/hostname validation and isolated API smoke tests.
 
-**Windows desktop manager v0.4.6** — Electron companion with a repaired sandboxed preload bridge, automatic Samsung TV discovery, TV-subnet-aware PC address selection, saved-TV reconnect and SDB auto-connect.
+**Windows desktop manager v0.4.7** — Electron companion with a repaired sandboxed preload bridge, automatic Samsung TV discovery, TV-subnet-aware PC address selection, saved-TV reconnect and SDB auto-connect.
 
 ## Easiest way to connect to your TV
 
@@ -77,7 +77,7 @@ Build the Windows installer with `npm run dist:win` from `desktop/`. See [deskto
 - Editable source: [desktop/](desktop/) — Electron main process, sandboxed preload, UI, network discovery, SDB integration and tests.
 - Build instructions: [desktop/README.md](desktop/README.md)
 - Build workflow: [Desktop Windows Build](.github/workflows/desktop-build.yml)
-- The workflow verifies the editable source files, requires exactly 19 passing tests, builds a Windows installer EXE and publishes its SHA-256 checksum.
+- The workflow verifies the editable source files, requires exactly 27 passing tests, builds a Windows installer EXE and publishes its SHA-256 checksum.
 - Download the latest successful artifact from [Actions → Desktop Windows Build](https://github.com/akcizur/samsung-tv-custom-app-manager/actions/workflows/desktop-build.yml).
 
 ## Web/SDB manager features
@@ -95,7 +95,7 @@ Build the Windows installer with `npm run dist:win` from `desktop/`. See [deskto
 ## Desktop application features
 
 - Automatic local-network discovery using Samsung device information and SSDP announcements.
-- Samsung Remote API pairing on secure WSS port 8002 with automatic WS port 8001 fallback, first-time TV approval and encrypted token storage via Windows secure storage.
+- Samsung Remote API pairing on secure WSS port 8002 with automatic WS port 8001 fallback, first-time TV approval and encrypted token storage via Windows secure storage; SDB operations wait for an online device before enabling WGT actions.
 - Navigation, OK, Back, Home, Menu, Source, volume, mute, channel, playback and standby keys.
 - TV-subnet-aware local PC IPv4 detection for Samsung Developer Mode setup, including multi-adapter systems.
 - Automatic detection of Tizen Studio/SDB tools and SDB connection attempt after TV pairing.

@@ -1,5 +1,15 @@
 # Changelog
 
+## Desktop 0.4.7 — Verified SDB readiness and durable device storage
+
+- Wait for the target TV to appear as an online SDB device before reporting a successful developer connection.
+- Retry transient SDB device-list errors during the connection window and report offline/unauthorized states explicitly.
+- Block WGT install, launch, uninstall and app-list commands unless the selected serial is currently online.
+- Validate SDB serial values before passing them to command-line tools.
+- Avoid silently selecting an unrelated TV when more than one SDB device is connected.
+- Serialize device-store reads and atomic writes to prevent lost first-run devices and temporary-file collisions.
+- Add regression tests for delayed SDB readiness, unauthorized/offline devices, invalid serials and concurrent encrypted-device saves.
+
 ## Desktop 0.4.6 — Remote API compatibility and connection reliability
 
 - Try the secure Samsung Remote API on port 8002 first and automatically fall back to port 8001 only when the secure WebSocket handshake cannot open.

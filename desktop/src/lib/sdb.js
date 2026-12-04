@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parseSdbDevices, validateAppId, validateHost } from './validation.js';
+import { parseSdbDevices, validateAppId, validateHost, validateSdbSerial } from './validation.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_BUFFER = 2 * 1024 * 1024;
@@ -64,63 +64,131 @@ export async function locateTools() {
 
 function quoteCmd(value) {
   const text = String(value);
-  if (/[\r\n\0]/.test(text)) throw new Error('Neplatný argument příkazu.');
-  return `"${text.replaceAll('"', '""')}"`;
+  if (/[\r\n\0"]/.test(text)) throw new Error('Neplatný argument příkazu.');
+  return '"' + text + '"';
 }
 
 async function runTizen(tizenPath, args, timeout = 120_000) {
   if (!tizenPath) throw new Error('Tizen CLI nebylo nalezeno. Nainstaluj Tizen Studio a TV Extension.');
   if (/\.bat$|\.cmd$/i.test(tizenPath)) {
-    const command = `"${tizenPath}" ${args.map(quoteCmd).join(' ')}`;
+    const command = '"' + tizenPath + '" ' + args.map(quoteCmd).join(' ');
     return run('cmd.exe', ['/d', '/s', '/c', command], timeout);
   }
   return run(tizenPath, args, timeout);
 }
 
+const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
 export class SdbManager {
-  constructor() { this.tools = { sdb: null, tizen: null }; }
-  async refreshTools() { this.tools = await locateTools(); return this.tools; }
+  constructor({
+    commandRunner = run,
+    toolLocator = locateTools,
+    sleep = pause,
+    connectTimeoutMs = 12_000,
+    pollIntervalMs = 400
+  } = {}) {
+    this.tools = { sdb: null, tizen: null };
+    this.commandRunner = commandRunner;
+    this.toolLocator = toolLocator;
+    this.sleep = sleep;
+    this.connectTimeoutMs = connectTimeoutMs;
+    this.pollIntervalMs = pollIntervalMs;
+  }
+
+  async refreshTools() {
+    this.tools = await this.toolLocator();
+    return this.tools;
+  }
 
   async connect(host) {
     if (!validateHost(host)) throw new Error('Neplatná IP adresa TV.');
     if (!this.tools.sdb) await this.refreshTools();
-    const result = await run(this.tools.sdb, ['connect', `${host}:26101`], 20_000);
-    const devices = await this.devices();
-    return { ...result, devices };
+    if (!this.tools.sdb) throw new Error('SDB nebylo nalezeno. Nainstaluj Tizen Studio a TV Extension.');
+    const serial = String(host) + ':26101';
+    const commandResult = await this.commandRunner(this.tools.sdb, ['connect', serial], 20_000);
+    const deadline = Date.now() + this.connectTimeoutMs;
+    let lastDevices = [];
+    let lastDeviceError = null;
+
+    do {
+      try {
+        lastDevices = await this.devices();
+        lastDeviceError = null;
+      } catch (error) {
+        lastDeviceError = error;
+      }
+      const device = lastDevices.find((entry) => entry.serial === serial);
+      if (device?.state === 'device') {
+        return { ...commandResult, devices: lastDevices, serial };
+      }
+      if (Date.now() >= deadline) break;
+      await this.sleep(this.pollIntervalMs);
+    } while (true);
+
+    const device = lastDevices.find((entry) => entry.serial === serial);
+    if (lastDeviceError && !device) {
+      throw new Error('SDB se sice spustilo, ale stav zařízení se nepodařilo ověřit: ' + lastDeviceError.message);
+    }
+    if (device?.state === 'unauthorized') {
+      throw new Error('Televizor odmítl SDB autorizaci. Zkontroluj Developer Mode, IP tohoto počítače a potvrď případný požadavek na TV.');
+    }
+    if (device?.state === 'offline') {
+      throw new Error('Televizor se v SDB hlásí jako offline. Restartuj TV po nastavení Developer Mode a zkus připojení znovu.');
+    }
+    throw new Error('SDB příkaz byl odeslán, ale televizor ' + serial + ' se nepotvrdil jako online zařízení. Ověř Developer Mode, IP počítače a restart televizoru.');
   }
 
   async devices() {
     if (!this.tools.sdb) await this.refreshTools();
-    const result = await run(this.tools.sdb, ['devices', '-l'], 15_000);
+    const result = await this.commandRunner(this.tools.sdb, ['devices', '-l'], 15_000);
     return parseSdbDevices(result.stdout);
   }
 
+  async assertDeviceReady(serial) {
+    if (!validateSdbSerial(serial)) throw new Error('Vyber platné SDB zařízení.');
+    const devices = await this.devices();
+    const device = devices.find((entry) => entry.serial === serial);
+    if (!device) throw new Error('Vybrané zařízení už není v seznamu SDB. Obnov seznam nebo připoj televizor znovu.');
+    if (device.state !== 'device') {
+      const state = device.state === 'unauthorized'
+        ? 'Televizor zatím nepotvrdil SDB autorizaci.'
+        : device.state === 'offline'
+          ? 'Televizor je v SDB offline. Restartuj jej po nastavení Developer Mode.'
+          : 'SDB hlásí stav "' + device.state + '".';
+      throw new Error(state);
+    }
+    return device;
+  }
+
   async install({ serial, filePath }) {
-    if (!serial) throw new Error('Vyber připojené zařízení.');
+    if (!validateSdbSerial(serial)) throw new Error('Vyber připojené zařízení.');
     if (!filePath || path.extname(filePath).toLowerCase() !== '.wgt') throw new Error('Vyber platný soubor .wgt.');
     await fs.access(filePath);
+    await this.assertDeviceReady(serial);
     if (!this.tools.tizen) await this.refreshTools();
-    const result = await runTizen(this.tools.tizen, ['install', '-s', serial, '--name', path.basename(filePath), '--', path.dirname(filePath)]);
-    return result;
+    return runTizen(this.tools.tizen, ['install', '-s', serial, '--name', path.basename(filePath), '--', path.dirname(filePath)]);
   }
 
   async runApp({ serial, appId }) {
-    if (!serial) throw new Error('Vyber připojené zařízení.');
+    if (!validateSdbSerial(serial)) throw new Error('Vyber připojené zařízení.');
     if (!validateAppId(appId)) throw new Error('Neplatné Application ID.');
+    await this.assertDeviceReady(serial);
     if (!this.tools.tizen) await this.refreshTools();
     return runTizen(this.tools.tizen, ['run', '-s', serial, '-p', appId]);
   }
 
   async uninstall({ serial, appId }) {
-    if (!serial) throw new Error('Vyber připojené zařízení.');
+    if (!validateSdbSerial(serial)) throw new Error('Vyber připojené zařízení.');
     if (!validateAppId(appId)) throw new Error('Neplatné Application ID.');
+    await this.assertDeviceReady(serial);
     if (!this.tools.tizen) await this.refreshTools();
     return runTizen(this.tools.tizen, ['uninstall', '-s', serial, '-p', appId]);
   }
 
   async listApps({ serial }) {
-    if (!serial) throw new Error('Vyber připojené zařízení.');
+    if (!validateSdbSerial(serial)) throw new Error('Vyber připojené zařízení.');
+    await this.assertDeviceReady(serial);
     if (!this.tools.sdb) await this.refreshTools();
-    return run(this.tools.sdb, ['-s', serial, 'shell', '0', 'applist'], 25_000);
+    return this.commandRunner(this.tools.sdb, ['-s', serial, 'shell', '0', 'applist'], 25_000);
   }
 }

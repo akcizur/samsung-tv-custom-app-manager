@@ -1,35 +1,64 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 export class DeviceStore {
   constructor({ app, safeStorage }) {
     this.filePath = path.join(app.getPath('userData'), 'devices.json');
     this.safeStorage = safeStorage;
     this.cache = null;
+    this.readPromise = null;
+    this.writeQueue = Promise.resolve();
   }
 
   async read() {
     if (this.cache) return this.cache;
+    if (this.readPromise) return this.readPromise;
+
+    this.readPromise = (async () => {
+      try {
+        const parsed = JSON.parse(await fs.readFile(this.filePath, 'utf8'));
+        const devices = parsed?.devices;
+        this.cache = devices && typeof devices === 'object' && !Array.isArray(devices)
+          ? { devices }
+          : { devices: {} };
+      } catch {
+        this.cache = { devices: {} };
+      }
+      return this.cache;
+    })();
+
     try {
-      const parsed = JSON.parse(await fs.readFile(this.filePath, 'utf8'));
-      this.cache = parsed && typeof parsed === 'object' && parsed.devices ? parsed : { devices: {} };
-    } catch {
-      this.cache = { devices: {} };
+      return await this.readPromise;
+    } finally {
+      this.readPromise = null;
     }
-    return this.cache;
   }
 
   async write(data) {
-    await fs.mkdir(path.dirname(this.filePath), { recursive: true });
-    const temporary = `${this.filePath}.tmp`;
-    await fs.writeFile(temporary, JSON.stringify(data, null, 2), { mode: 0o600 });
-    await fs.rename(temporary, this.filePath);
+    const serialized = JSON.stringify(data, null, 2);
+    const writeTask = this.writeQueue.then(async () => {
+      await fs.mkdir(path.dirname(this.filePath), { recursive: true });
+      const temporary = this.filePath + '.' + process.pid + '.' + randomUUID() + '.tmp';
+      try {
+        await fs.writeFile(temporary, serialized, { mode: 0o600 });
+        await fs.rename(temporary, this.filePath);
+      } catch (error) {
+        await fs.rm(temporary, { force: true }).catch(() => {});
+        throw error;
+      }
+    });
+    this.writeQueue = writeTask.catch(() => {});
+    await writeTask;
     this.cache = data;
   }
 
   async list() {
     const data = await this.read();
-    return Object.values(data.devices).map(({ tokenEncrypted, ...publicDevice }) => ({ ...publicDevice, paired: Boolean(tokenEncrypted) }));
+    return Object.values(data.devices).map(({ tokenEncrypted, ...publicDevice }) => ({
+      ...publicDevice,
+      paired: Boolean(tokenEncrypted)
+    }));
   }
 
   async getToken(host) {
@@ -40,6 +69,7 @@ export class DeviceStore {
   }
 
   async save({ host, token = '', name = '', model = '' }) {
+    if (!host) throw new Error('Chybí adresa televizoru.');
     const data = await this.read();
     const previous = data.devices[host] ?? {};
     let tokenEncrypted = previous.tokenEncrypted ?? '';

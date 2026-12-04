@@ -46,3 +46,13 @@ test('TV subnet selection is passed through the preload bridge', async () => {
   assert.match(renderer, /getNetworkInfo\(targetHost\)/);
   assert.match(renderer, /updateNetworkInfo\(device\.host\)/);
 });
+
+
+test('SDB package operations stay disabled until a device reports the online state', async () => {
+  const renderer = await read('src/ui/renderer.js');
+  const html = await read('src/ui/index.html');
+  assert.match(renderer, /option\.disabled = device\.state !== 'device'/);
+  assert.match(renderer, /const online = devices\.filter\(\(device\) => device\.state === 'device'\)/);
+  assert.match(renderer, /updateSdbActionAvailability\(\)/);
+  assert.match(html, /id="sdbDevice"/);
+});

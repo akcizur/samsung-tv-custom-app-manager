@@ -1,4 +1,4 @@
-# Samsung TV Manager — Desktop v0.4.6
+# Samsung TV Manager — Desktop v0.4.7
 
 Windows desktop companion for Samsung Tizen TVs. The complete editable Electron source is stored directly in this folder.
 
@@ -33,7 +33,7 @@ Remote control pairing and developer access are separate. To install `.wgt` pack
 1. On the TV, open **Apps → App Settings** and enter `12345`.
 2. Turn Developer Mode on and enter the computer IP displayed by the app. The app selects the PC network adapter that shares the TV's subnet and can copy the IP to the clipboard.
 3. Confirm and restart the TV.
-4. The app attempts SDB automatically. If needed, use **SDB connect** manually.
+4. The app attempts SDB automatically. If needed, use **SDB connect (waits for online device confirmation)** manually.
 
 This is the standard Samsung TV development workflow; menu labels can vary by TV model and firmware. See [Samsung's TV device setup guide](https://developer.samsung.com/smarttv/develop/getting-started/using-sdk/tv-device.html).
 
@@ -63,7 +63,7 @@ npm run dist:win
 ```
 
 Outputs in `dist/`:
-- `Samsung TV Manager-0.4.6-x64.exe` — Windows installer
+- `Samsung TV Manager-0.4.7-x64.exe` — Windows installer
 
 Optional portable build: `npm run dist:portable`
 
@@ -88,3 +88,12 @@ npm start
 ```
 
 Main process: `src/main.js` and `src/lib/`. Sandboxed CommonJS preload: `src/preload.js`. UI: `src/ui/`. Tests: `test/`.
+
+
+## SDB reliability in 0.4.7
+
+- The app waits for the selected TV to appear in `sdb devices` with state `device` before reporting a successful connection.
+- Temporary SDB device-list errors are retried during the connection window.
+- WGT install, run, uninstall and app-list actions are blocked for missing, offline or unauthorized SDB devices.
+- If multiple TVs are attached, the manager prefers the current TV's serial and does not silently select an unrelated device.
+- Device-store reads and writes are serialized safely; concurrent first-run saves no longer overwrite each other.
