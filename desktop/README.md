@@ -1,4 +1,4 @@
-# Samsung TV Manager — Desktop v0.4.5
+# Samsung TV Manager — Desktop v0.4.6
 
 Windows desktop companion for Samsung Tizen TVs. The complete editable Electron source is stored directly in this folder.
 
@@ -24,7 +24,7 @@ The main screen is a three-step connection guide:
 2. Select **Find TV on network**. If more than one TV is found, choose the correct one. If discovery cannot see the TV, expand the manual IP option and enter the address shown in the TV network settings.
 3. Select **Connect and pair**. Keep the TV on and approve the remote-control permission prompt on its screen if one appears.
 
-A successfully paired TV is saved locally. On later launches, the app checks the saved device and attempts to reconnect automatically. The remote control appears only after the connection is active.
+A successfully paired TV is saved locally. On later launches, the app checks the saved device and attempts to reconnect automatically. The remote control appears only after the TV approves the session. The app tries secure WSS on port 8002 first and falls back to WS on port 8001 only when the secure endpoint cannot complete its handshake.
 
 ### Optional: install custom TV apps
 
@@ -39,7 +39,7 @@ This is the standard Samsung TV development workflow; menu labels can vary by TV
 
 ## Features
 
-- Samsung Remote API WebSocket on port 8002: navigation, OK, Back, Home, Menu, Source, volume, mute, channel, playback and standby keys.
+- Samsung Remote API WebSocket: secure port 8002 first, automatic port 8001 fallback if the secure handshake cannot open: navigation, OK, Back, Home, Menu, Source, volume, mute, channel, playback and standby keys.
 - Local network discovery with private IPv4 subnet bounds.
 - SDB/Tizen CLI detection, connect, device list, WGT installation, app launch/uninstall and app inventory request.
 - Czech and English UI with a dark graphite liquid-glass design.
@@ -63,7 +63,7 @@ npm run dist:win
 ```
 
 Outputs in `dist/`:
-- `Samsung TV Manager-0.4.5-x64.exe` — Windows installer
+- `Samsung TV Manager-0.4.6-x64.exe` — Windows installer
 
 Optional portable build: `npm run dist:portable`
 

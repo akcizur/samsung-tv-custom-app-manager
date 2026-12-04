@@ -1,5 +1,15 @@
 # Changelog
 
+## Desktop 0.4.6 — Remote API compatibility and connection reliability
+
+- Try the secure Samsung Remote API on port 8002 first and automatically fall back to port 8001 only when the secure WebSocket handshake cannot open.
+- Keep the first-pairing approval timeout separate from the network handshake timeout, so a supported endpoint can wait for the user to approve the TV prompt.
+- Prevent stale socket events from overriding a newer connection and report which endpoint closed.
+- Wait for the encrypted pairing-token save to finish before the connection IPC resolves and the UI reloads saved TVs.
+- Increase discovery probe timeouts for slower responses from older televisions and cap device-info responses.
+- Make the one-click launcher repair an incomplete dependency installation before starting Electron.
+- Add regression tests for secure-to-legacy fallback and for not switching endpoints after the TV has opened the pairing session.
+
 ## Desktop 0.4.5 — Explicit pairing and calmer first run
 
 - First-time TV discovery no longer starts pairing automatically; the user explicitly chooses Connect and pair.

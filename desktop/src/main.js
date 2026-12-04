@@ -15,25 +15,30 @@ const remote = new SamsungRemoteClient();
 const sdb = new SdbManager();
 let store;
 let activeHost = '';
+let pendingDeviceSave = Promise.resolve();
 
 function sendStatus(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('tv:status', payload);
 }
 
 remote.on('status', sendStatus);
-remote.on('connected', async ({ host, token, payload }) => {
+remote.on('connected', ({ host, token, payload }) => {
   activeHost = host;
-  try {
-    const data = payload?.data ?? {};
-    await store.save({ host, token, name: data?.device?.name ?? 'Samsung TV', model: data?.device?.modelName ?? '' });
-  } catch (error) {
-    sendStatus({ state: 'warning', message: error.message });
-  }
+  pendingDeviceSave = (async () => {
+    try {
+      const data = payload?.data ?? {};
+      await store.save({ host, token, name: data?.device?.name ?? 'Samsung TV', model: data?.device?.modelName ?? '' });
+    } catch (error) {
+      sendStatus({ state: 'warning', message: error.message });
+    }
+  })();
   sendStatus({ state: 'connected', host, paired: true });
 });
-remote.on('disconnected', () => {
-  activeHost = '';
-  sendStatus({ state: 'disconnected' });
+remote.on('disconnected', ({ host } = {}) => {
+  if (!host || activeHost === host) {
+    activeHost = '';
+    sendStatus({ state: 'disconnected', host });
+  }
 });
 remote.on('error-state', (error) => sendStatus({ state: 'error', message: error.message }));
 
@@ -110,7 +115,9 @@ ipcMain.handle('devices:remove', async (_event, host) => {
 });
 ipcMain.handle('tv:connect', async (_event, host) => {
   const token = await store.getToken(host);
-  return remote.connect({ host, token });
+  const connection = await remote.connect({ host, token });
+  await pendingDeviceSave;
+  return connection;
 });
 ipcMain.handle('tv:disconnect', () => { remote.disconnect(); activeHost = ''; return true; });
 ipcMain.handle('tv:key', (_event, key) => {

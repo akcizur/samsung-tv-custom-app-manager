@@ -68,7 +68,7 @@ export function getLocalNetworkCandidates(networkInterfaces = os.networkInterfac
   return [...candidates];
 }
 
-function ssdpSearch(timeoutMs = 1800) {
+function ssdpSearch(timeoutMs = 2200) {
   return new Promise((resolve) => {
     const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
     const addresses = new Set();
@@ -99,7 +99,6 @@ function ssdpSearch(timeoutMs = 1800) {
         if (error) finish();
       });
     });
-    // Avoid a dangling timer after a normal or failed socket close.
     socket.once('close', () => clearTimeout(timer));
   });
 }
@@ -117,7 +116,10 @@ function requestDevice(host, port, secure, timeoutMs) {
     }, (response) => {
       let body = '';
       response.setEncoding('utf8');
-      response.on('data', (chunk) => { body += chunk; });
+      response.on('data', (chunk) => {
+        body += chunk;
+        if (body.length > 256 * 1024) request.destroy(new Error('TV response is too large.'));
+      });
       response.on('end', () => {
         try {
           const parsed = JSON.parse(body);
@@ -153,9 +155,14 @@ async function probeCandidate(host, timeoutMs) {
   }
 }
 
-export async function discoverSamsungTvs({ timeoutMs = 650, concurrency = 36, maxHosts = 512 } = {}) {
+export async function discoverSamsungTvs({
+  timeoutMs = 1400,
+  concurrency = 48,
+  maxHosts = 512,
+  ssdpTimeoutMs = 2200
+} = {}) {
   const [ssdpAddresses, networkHosts] = await Promise.all([
-    ssdpSearch(),
+    ssdpSearch(ssdpTimeoutMs),
     Promise.resolve(getLocalNetworkCandidates(os.networkInterfaces(), maxHosts))
   ]);
   const candidates = [...new Set([...ssdpAddresses, ...networkHosts])].filter((host) => isPrivateIPv4(host));
