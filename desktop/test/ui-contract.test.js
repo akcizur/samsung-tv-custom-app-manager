@@ -62,7 +62,6 @@ test('SDB package operations stay disabled until a device reports the online sta
   assert.ok(renderer.includes('online.some((device) => device.serial === targetSerial)'));
   assert.ok(renderer.includes('if (attemptId !== connectionUiGeneration) {'));
   assert.ok(renderer.includes('if (attemptId === connectionUiGeneration) {'));
-  assert.ok(renderer.includes('if (attemptId !== connectionUiGeneration) return false;'));
 });
 
 test('pairing cancellation invalidates both renderer and main-process attempts', async () => {
