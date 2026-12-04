@@ -60,7 +60,7 @@ jobs:
           if ($exitCode -ne 0) { throw "Unit tests failed with exit code $exitCode." }
           $testText = $testOutput -join "`n"
           if ($testText -notmatch '(?m)^1\.\.27$') {
-            throw "Expected exactly 17 discovered tests; the TAP summary was missing or had another count."
+            throw "Expected exactly 27 discovered tests; the TAP summary was missing or had another count."
           }
       - name: Build Windows installer
         working-directory: desktop

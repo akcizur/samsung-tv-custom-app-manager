@@ -64,8 +64,10 @@ test('Tizen operations are blocked while the selected SDB device is offline', as
   assert.equal(tizenInvocations, 0);
 });
 
-test('SDB serial validation rejects command-line syntax and whitespace', async () => {
+test('SDB serial validation accepts only a TV IPv4 endpoint and rejects command-line syntax', async () => {
   const manager = managerWith(async () => ({ stdout: '', stderr: '' }));
+  assert.equal((await import('../src/lib/validation.js')).validateSdbSerial('192.168.1.25:26101'), true);
+  assert.equal((await import('../src/lib/validation.js')).validateSdbSerial('999.999.999.999:26101'), false);
   await assert.rejects(
     () => manager.listApps({ serial: '--help' }),
     /platné SDB zařízení/i

@@ -46,7 +46,8 @@ export function parseSdbDevices(output) {
 
 export function validateSdbSerial(value) {
   const serial = String(value ?? '').trim();
-  return serial.length > 0 && serial.length <= 128 && /^[A-Za-z0-9._:-]+$/.test(serial);
+  const match = /^(\d{1,3}(?:\.\d{1,3}){3}):26101$/.exec(serial);
+  return Boolean(match && validateHost(match[1]));
 }
 
 export function validateAppId(value) {
