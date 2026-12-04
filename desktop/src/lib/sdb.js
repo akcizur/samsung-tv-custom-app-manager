@@ -161,7 +161,7 @@ export class SdbManager {
   }
 
   async install({ serial, filePath }) {
-    if (!validateSdbSerial(serial)) throw new Error('Vyber připojené zařízení.');
+    if (!validateSdbSerial(serial)) throw new Error('Vyber platné SDB zařízení (TV IP:26101).');
     if (!filePath || path.extname(filePath).toLowerCase() !== '.wgt') throw new Error('Vyber platný soubor .wgt.');
     await fs.access(filePath);
     await this.assertDeviceReady(serial);
@@ -170,7 +170,7 @@ export class SdbManager {
   }
 
   async runApp({ serial, appId }) {
-    if (!validateSdbSerial(serial)) throw new Error('Vyber připojené zařízení.');
+    if (!validateSdbSerial(serial)) throw new Error('Vyber platné SDB zařízení (TV IP:26101).');
     if (!validateAppId(appId)) throw new Error('Neplatné Application ID.');
     await this.assertDeviceReady(serial);
     if (!this.tools.tizen) await this.refreshTools();
@@ -178,7 +178,7 @@ export class SdbManager {
   }
 
   async uninstall({ serial, appId }) {
-    if (!validateSdbSerial(serial)) throw new Error('Vyber připojené zařízení.');
+    if (!validateSdbSerial(serial)) throw new Error('Vyber platné SDB zařízení (TV IP:26101).');
     if (!validateAppId(appId)) throw new Error('Neplatné Application ID.');
     await this.assertDeviceReady(serial);
     if (!this.tools.tizen) await this.refreshTools();
@@ -186,7 +186,7 @@ export class SdbManager {
   }
 
   async listApps({ serial }) {
-    if (!validateSdbSerial(serial)) throw new Error('Vyber připojené zařízení.');
+    if (!validateSdbSerial(serial)) throw new Error('Vyber platné SDB zařízení (TV IP:26101).');
     await this.assertDeviceReady(serial);
     if (!this.tools.sdb) await this.refreshTools();
     return this.commandRunner(this.tools.sdb, ['-s', serial, 'shell', '0', 'applist'], 25_000);
