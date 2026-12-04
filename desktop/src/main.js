@@ -1,39 +1,39 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage } from 'electron';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import http from 'node:http';
-import https from 'node:https';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SamsungRemoteClient } from './lib/remote-client.js';
 import { SdbManager } from './lib/sdb.js';
 import { DeviceStore } from './lib/device-store.js';
-import { REMOTE_KEYS, validateHost } from './lib/validation.js';
-import { discoverSamsungTvs, getLocalIPv4Addresses, getLocalIPv4ForTarget } from './lib/network-discovery.js';
+import { REMOTE_KEYS, validateTvHost } from './lib/validation.js';
+import { discoverSamsungTvs, probeSamsungTv, getLocalIPv4Addresses, getLocalIPv4ForTarget } from './lib/network-discovery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
 let mainWindow;
 const remote = new SamsungRemoteClient();
 const sdb = new SdbManager();
 let store;
 let activeHost = '';
-let pendingDeviceSave = Promise.resolve();
+let connectionAttemptId = 0;
+
+if (!hasSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+}
 
 function sendStatus(payload) {
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('tv:status', payload);
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+    mainWindow.webContents.send('tv:status', payload);
+  }
 }
 
 remote.on('status', sendStatus);
-remote.on('connected', ({ host, token, payload }) => {
-  activeHost = host;
-  pendingDeviceSave = (async () => {
-    try {
-      const data = payload?.data ?? {};
-      await store.save({ host, token, name: data?.device?.name ?? 'Samsung TV', model: data?.device?.modelName ?? '' });
-    } catch (error) {
-      sendStatus({ state: 'warning', message: error.message });
-    }
-  })();
-  sendStatus({ state: 'connected', host, paired: true });
-});
 remote.on('disconnected', ({ host } = {}) => {
   if (!host || activeHost === host) {
     activeHost = '';
@@ -62,41 +62,19 @@ function createWindow() {
 
   mainWindow.webContents.on('preload-error', (_event, preloadPath, error) => {
     console.error('Samsung TV Manager preload failed:', preloadPath, error);
-    dialog.showErrorBox('Samsung TV Manager – chyba při spuštění', `Nepodařilo se načíst zabezpečený komunikační modul aplikace.\n\n${error?.message ?? error}`);
+    dialog.showErrorBox('Samsung TV Manager – chyba při spuštění', 'Nepodařilo se načíst zabezpečený komunikační modul aplikace.\n\n' + (error?.message ?? error));
   });
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     console.error('Samsung TV Manager renderer stopped:', details);
     sendStatus({ state: 'error', message: 'Uživatelské rozhraní se neočekávaně ukončilo. Restartuj aplikaci.' });
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  const allowedDocument = pathToFileURL(path.join(__dirname, 'ui', 'index.html')).href;
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith('file://')) event.preventDefault();
+    if (url !== allowedDocument) event.preventDefault();
   });
   mainWindow.loadFile(path.join(__dirname, 'ui', 'index.html'));
   mainWindow.on('closed', () => { mainWindow = null; });
-}
-
-function requestJson(host, port, secure) {
-  return new Promise((resolve, reject) => {
-    const transport = secure ? https : http;
-    const req = transport.get({
-      hostname: host,
-      port,
-      path: '/api/v2/',
-      timeout: 3500,
-      rejectUnauthorized: false,
-      headers: { Accept: 'application/json' }
-    }, (response) => {
-      let body = '';
-      response.setEncoding('utf8');
-      response.on('data', (chunk) => { body += chunk; });
-      response.on('end', () => {
-        try { resolve(JSON.parse(body)); } catch { reject(new Error(`TV vrátila neplatnou odpověď (${response.statusCode}).`)); }
-      });
-    });
-    req.on('timeout', () => req.destroy(new Error('Vypršel časový limit připojení.')));
-    req.on('error', reject);
-  });
 }
 
 ipcMain.handle('clipboard:write-text', (_event, text) => {
@@ -110,53 +88,89 @@ ipcMain.handle('clipboard:write-text', (_event, text) => {
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('devices:list', () => store.list());
 ipcMain.handle('devices:remove', async (_event, host) => {
-  if (activeHost === host) remote.disconnect();
+  if (!validateTvHost(host)) throw new Error('Neplatná lokální IPv4 adresa televizoru.');
+  if (activeHost === host || remote.host === host) {
+    connectionAttemptId += 1;
+    remote.disconnect();
+  }
   return store.remove(host);
 });
 ipcMain.handle('tv:connect', async (_event, host) => {
-  const token = await store.getToken(host);
+  if (!validateTvHost(host)) throw new Error('Zadej lokální IPv4 adresu televizoru.');
+  const attemptId = ++connectionAttemptId;
+  let token = '';
+  try {
+    token = await store.getToken(host);
+  } catch (error) {
+    // Damaged local storage must not prevent a new manually approved TV session.
+    sendStatus({ state: 'warning', message: error.message });
+  }
+  if (attemptId !== connectionAttemptId) throw new Error('Připojování bylo zrušeno.');
+
+  activeHost = '';
   const connection = await remote.connect({ host, token });
-  await pendingDeviceSave;
-  return connection;
+  if (attemptId !== connectionAttemptId) throw new Error('Připojování bylo zrušeno.');
+  if (!remote.isConnected(host)) {
+    throw new Error('Televizor ukončil spojení dříve, než se dokončilo připojení.');
+  }
+
+  let saved = false;
+  try {
+    const device = connection.payload?.data?.device ?? {};
+    await store.save({
+      host,
+      token: connection.token,
+      name: device.name ?? 'Samsung TV',
+      model: device.modelName ?? ''
+    });
+    saved = true;
+  } catch (error) {
+    // The active session remains usable even if Windows secure storage is unavailable.
+    sendStatus({ state: 'warning', message: error.message });
+  }
+
+  if (attemptId !== connectionAttemptId) throw new Error('Připojování bylo zrušeno.');
+  if (!remote.isConnected(host)) {
+    if (activeHost === host) activeHost = '';
+    throw new Error('Televizor se během ukládání párování odpojil. Zkus připojení znovu.');
+  }
+
+  activeHost = host;
+  const paired = Boolean(connection.token || token);
+  sendStatus({ state: 'connected', host, paired, saved });
+  return { host, port: connection.port, paired, saved };
 });
-ipcMain.handle('tv:disconnect', () => { remote.disconnect(); activeHost = ''; return true; });
+ipcMain.handle('tv:disconnect', () => {
+  connectionAttemptId += 1;
+  remote.disconnect();
+  activeHost = '';
+  return true;
+});
 ipcMain.handle('tv:key', (_event, key) => {
   if (!Object.values(REMOTE_KEYS).includes(key)) throw new Error('Nepovolený povel ovladače.');
   remote.sendKey(key);
   return true;
 });
 ipcMain.handle('tv:discover', async () => discoverSamsungTvs());
-ipcMain.handle('network:info', (_event, targetHost = '') => ({ addresses: getLocalIPv4Addresses(), bestAddress: getLocalIPv4ForTarget(targetHost) }));
+ipcMain.handle('network:info', (_event, targetHost = '') => ({
+  addresses: getLocalIPv4Addresses(),
+  bestAddress: getLocalIPv4ForTarget(targetHost)
+}));
 ipcMain.handle('tv:probe', async (_event, host) => {
-  if (!validateHost(host)) throw new Error('Zadej platnou IP adresu nebo název zařízení.');
+  if (!validateTvHost(host)) throw new Error('Zadej lokální IPv4 adresu televizoru.');
+  const info = await probeSamsungTv(host);
   try {
-    const response = await requestJson(host, 8001, false);
-    const device = response?.device ?? response;
-    const info = {
-      reachable: true,
-      name: device?.name ?? 'Samsung TV',
-      model: device?.modelName ?? device?.model ?? '',
-      id: device?.id ?? '',
-      ip: host
-    };
     await store.save({ host, name: info.name, model: info.model });
-    return info;
-  } catch (firstError) {
-    try {
-      const response = await requestJson(host, 8002, true);
-      const device = response?.device ?? response;
-      const info = { reachable: true, name: device?.name ?? 'Samsung TV', model: device?.modelName ?? '', id: device?.id ?? '', ip: host };
-      await store.save({ host, name: info.name, model: info.model });
-      return info;
-    } catch {
-      throw new Error(`TV na ${host} neodpovídá na diagnostiku. Zkontroluj stejnou Wi-Fi/LAN a IP adresu. (${firstError.message})`);
-    }
+  } catch (error) {
+    sendStatus({ state: 'warning', message: error.message });
   }
+  return { reachable: true, ip: info.host, ...info };
 });
 ipcMain.handle('sdb:tools', () => sdb.refreshTools());
 ipcMain.handle('sdb:connect', (_event, host) => sdb.connect(host));
 ipcMain.handle('sdb:devices', () => sdb.devices());
 ipcMain.handle('dialog:wgt', async () => {
+  if (!mainWindow || mainWindow.isDestroyed()) throw new Error('Okno aplikace už není dostupné.');
   const result = await dialog.showOpenDialog(mainWindow, {
     title: 'Vybrat Tizen WGT balíček',
     properties: ['openFile'],
@@ -170,6 +184,7 @@ ipcMain.handle('sdb:uninstall', (_event, payload) => sdb.uninstall(payload));
 ipcMain.handle('sdb:apps', (_event, payload) => sdb.listApps(payload));
 
 app.whenReady().then(() => {
+  if (!hasSingleInstanceLock) return;
   store = new DeviceStore({ app, safeStorage });
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
@@ -179,5 +194,5 @@ app.whenReady().then(() => {
   app.quit();
 });
 
-app.on('before-quit', () => remote.disconnect());
+app.on('before-quit', () => { connectionAttemptId += 1; remote.disconnect(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

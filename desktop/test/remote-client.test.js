@@ -82,14 +82,17 @@ test('connects after Samsung pairing event and sends the expected remote key', a
   const result = await pending;
   assert.equal(result.token, 'test-token');
   assert.equal(result.port, 8002);
+  assert.equal(client.isConnected('192.168.1.25'), true);
   client.sendKey('KEY_ENTER');
   assert.equal(JSON.parse(FakeSocket.instance.lastMessage).params.DataOfCmd, 'KEY_ENTER');
   client.disconnect();
+  assert.equal(client.isConnected('192.168.1.25'), false);
+  assert.equal(client.host, null);
 });
 
 test('rejects invalid host before creating a socket', async () => {
   const client = new SamsungRemoteClient({ WebSocketImpl: FakeSocket });
-  await assert.rejects(() => client.connect({ host: '999.999.999.999' }), /platnou IP/);
+  await assert.rejects(() => client.connect({ host: '999.999.999.999' }), /lokální IPv4/);
 });
 
 test('falls back to the legacy ws endpoint when the secure endpoint cannot open', async () => {
@@ -114,4 +117,15 @@ test('does not switch endpoints after the TV has opened the secure pairing sessi
   assert.equal(SecureOpenSocket.instances.length, 1);
   assert.match(SecureOpenSocket.instances[0].url, /^wss:\/\/192\.168\.1\.25:8002/);
   client.disconnect();
+});
+
+test('disconnect cancels a pending pairing and clears the target host', async () => {
+  const client = new SamsungRemoteClient({ WebSocketImpl: FakeSocket, timeoutMs: 200 });
+  const pending = client.connect({ host: '192.168.1.25' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(client.host, '192.168.1.25');
+  client.disconnect();
+  await assert.rejects(pending, /přerušeno/i);
+  assert.equal(client.host, null);
+  assert.equal(client.isConnected(), false);
 });

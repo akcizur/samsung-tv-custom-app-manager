@@ -49,10 +49,28 @@ test('TV subnet selection is passed through the preload bridge', async () => {
 
 
 test('SDB package operations stay disabled until a device reports the online state', async () => {
-  const renderer = await read('src/ui/renderer.js');
-  const html = await read('src/ui/index.html');
+  const [renderer, html, main] = await Promise.all([
+    read('src/ui/renderer.js'), read('src/ui/index.html'), read('src/main.js')
+  ]);
   assert.match(renderer, /option\.disabled = device\.state !== 'device'/);
   assert.match(renderer, /const online = devices\.filter\(\(device\) => device\.state === 'device'\)/);
   assert.match(renderer, /updateSdbActionAvailability\(\)/);
   assert.match(html, /id="sdbDevice"/);
+  assert.ok(main.includes('const attemptId = ++connectionAttemptId'));
+  assert.ok(main.includes('attemptId !== connectionAttemptId'));
+  assert.ok(main.includes('probeSamsungTv(host)'));
+  assert.ok(renderer.includes('online.some((device) => device.serial === targetSerial)'));
+  assert.ok(renderer.includes('if (attemptId !== connectionUiGeneration) {'));
+  assert.ok(renderer.includes('finally {\n    if (attemptId === connectionUiGeneration)'));
+  assert.ok(renderer.includes('if (attemptId !== connectionUiGeneration) return false;'));
+});
+
+test('pairing cancellation invalidates both renderer and main-process attempts', async () => {
+  const [renderer, main] = await Promise.all([read('src/ui/renderer.js'), read('src/main.js')]);
+  assert.ok(renderer.includes('connectionUiGeneration += 1'));
+  assert.ok(renderer.includes('if (attemptId !== connectionUiGeneration) {'));
+  assert.ok(renderer.includes('cancelledHost = connectingHost'));
+  assert.ok(main.includes('connectionAttemptId += 1'));
+  assert.ok(main.includes('const attemptId = ++connectionAttemptId'));
+  assert.ok(main.includes('attemptId !== connectionAttemptId'));
 });

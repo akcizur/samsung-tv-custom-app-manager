@@ -1,5 +1,18 @@
 # Changelog
 
+## Desktop 0.4.8 — Local-only TV connections and reliable WGT installation
+
+- Restrict Remote API pairing and manual TV probes to private/local IPv4 ranges; verify that the device-info response identifies a Samsung TV.
+- Allow pairing cancellation to invalidate pending token reads and stale connection attempts.
+- Confirm the Remote API socket is still connected after device-store persistence before reporting the UI as connected.
+- Use a single-instance Electron lock to prevent duplicate processes from racing over the local device database.
+- Preserve damaged device-store files and report corruption instead of silently treating the database as empty.
+- Keep TV discovery available when the local device database cannot be read.
+- Prefer the active TV's SDB serial when refreshing the developer-device selector and clear stale selectors on SDB errors.
+- Reuse already-online SDB connections; check for online state even if the `sdb connect` command returns an already-connected error.
+- Correctly wrap the full Tizen batch command for `cmd.exe /s /c`, preserve paths with spaces and reject shell expansion characters.
+- Add regression coverage for local-only endpoints, cancelled pairing, damaged storage, existing SDB transports and Windows batch quoting.
+
 ## Desktop 0.4.7 — Verified SDB readiness and durable device storage
 
 - Wait for the target TV to appear as an online SDB device before reporting a successful developer connection.

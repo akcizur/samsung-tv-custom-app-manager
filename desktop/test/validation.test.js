@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRemoteCommand, parseSdbDevices, REMOTE_KEYS, validateAppId, validateHost } from '../src/lib/validation.js';
+import { createRemoteCommand, parseSdbDevices, REMOTE_KEYS, validateAppId, validateHost, validateTvHost } from '../src/lib/validation.js';
 
 test('validates IPv4, hostnames and rejects malformed numeric addresses', () => {
   assert.equal(validateHost('192.168.1.25'), true);
@@ -29,4 +29,13 @@ test('validates Tizen application identifiers', () => {
   assert.equal(validateAppId('author.appname'), true);
   assert.equal(validateAppId('author'), false);
   assert.equal(validateAppId('author.app/name'), false);
+});
+
+test('TV endpoint validation allows only local IPv4 ranges', () => {
+  for (const host of ['10.0.0.12', '172.16.0.12', '172.31.255.10', '192.168.1.25', '169.254.1.5']) {
+    assert.equal(validateTvHost(host), true, host);
+  }
+  for (const host of ['8.8.8.8', '1.1.1.1', '172.32.0.1', '192.167.1.25', 'samsung-tv.local', 'localhost']) {
+    assert.equal(validateTvHost(host), false, host);
+  }
 });

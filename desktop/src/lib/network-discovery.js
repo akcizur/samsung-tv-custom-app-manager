@@ -2,6 +2,7 @@ import dgram from 'node:dgram';
 import http from 'node:http';
 import https from 'node:https';
 import os from 'node:os';
+import { validateTvHost } from './validation.js';
 
 const PRIVATE_RANGES = [
   { base: 0x0a000000, mask: 0xff000000 },
@@ -84,7 +85,7 @@ function ssdpSearch(timeoutMs = 2200) {
     socket.on('message', (message) => {
       const response = message.toString('utf8');
       const location = response.match(/^location:\s*https?:\/\/([^/:\s]+)(?::\d+)?/im)?.[1];
-      if (location) addresses.add(location);
+      if (location && isPrivateIPv4(location)) addresses.add(location);
     });
     socket.bind(0, () => {
       const request = [
@@ -106,6 +107,12 @@ function ssdpSearch(timeoutMs = 2200) {
 function requestDevice(host, port, secure, timeoutMs) {
   return new Promise((resolve, reject) => {
     const transport = secure ? https : http;
+    let settled = false;
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
     const request = transport.get({
       hostname: host,
       port,
@@ -114,23 +121,37 @@ function requestDevice(host, port, secure, timeoutMs) {
       rejectUnauthorized: false,
       headers: { Accept: 'application/json' }
     }, (response) => {
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        response.resume();
+        fail(new Error('TV diagnostics returned HTTP ' + response.statusCode + '.'));
+        return;
+      }
       let body = '';
       response.setEncoding('utf8');
       response.on('data', (chunk) => {
         body += chunk;
-        if (body.length > 256 * 1024) request.destroy(new Error('TV response is too large.'));
+        if (body.length > 256 * 1024) {
+          request.destroy();
+          fail(new Error('TV response is too large.'));
+        }
       });
       response.on('end', () => {
+        if (settled) return;
         try {
           const parsed = JSON.parse(body);
           const device = parsed?.device ?? parsed;
-          if (!device || typeof device !== 'object') return reject(new Error('Invalid TV response.'));
-          const model = String(device.modelName ?? device.model ?? '').trim();
-          const name = String(device.name ?? 'Samsung TV').trim();
-          const type = String(device.type ?? '').toLowerCase();
-          if (!model && !type.includes('samsung') && !/^\[TV\]/i.test(name) && !name.toLowerCase().includes('samsung')) {
-            return reject(new Error('Device is not identified as a Samsung TV.'));
+          if (!device || typeof device !== 'object' || Array.isArray(device)) {
+            return fail(new Error('TV returned an invalid device response.'));
           }
+          const model = String(device.modelName ?? device.model ?? '').trim();
+          const name = String(device.name ?? '').trim();
+          const type = String(device.type ?? '').toLowerCase();
+          const identified = type.includes('samsung')
+            || /^\[TV\]/i.test(name)
+            || name.toLowerCase().includes('samsung')
+            || /^UE\d{2}/i.test(model);
+          if (!identified) return fail(new Error('The endpoint did not identify itself as a Samsung TV.'));
+          settled = true;
           resolve({
             host,
             name: name || 'Samsung TV',
@@ -139,20 +160,32 @@ function requestDevice(host, port, secure, timeoutMs) {
             type: String(device.type ?? ''),
             port
           });
-        } catch (error) { reject(error); }
+        } catch (error) {
+          fail(new Error('TV returned invalid JSON: ' + error.message));
+        }
       });
     });
     request.on('timeout', () => request.destroy(new Error('TV probe timed out.')));
-    request.on('error', reject);
+    request.on('error', fail);
   });
 }
 
-async function probeCandidate(host, timeoutMs) {
-  try { return await requestDevice(host, 8001, false, timeoutMs); }
-  catch {
-    try { return await requestDevice(host, 8002, true, timeoutMs); }
-    catch { return null; }
+export async function probeSamsungTv(host, timeoutMs = 1400) {
+  if (!validateTvHost(host)) throw new Error('Zadej lokální IPv4 adresu televizoru.');
+  const errors = [];
+  for (const endpoint of [{ port: 8001, secure: false }, { port: 8002, secure: true }]) {
+    try {
+      return await requestDevice(host, endpoint.port, endpoint.secure, timeoutMs);
+    } catch (error) {
+      errors.push('port ' + endpoint.port + ': ' + error.message);
+    }
   }
+  throw new Error('Samsung TV na ' + host + ' neodpovídá. ' + errors.join(' | '));
+}
+
+async function probeCandidate(host, timeoutMs) {
+  try { return await probeSamsungTv(host, timeoutMs); }
+  catch { return null; }
 }
 
 export async function discoverSamsungTvs({

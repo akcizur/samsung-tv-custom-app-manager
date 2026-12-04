@@ -71,3 +71,30 @@ test('pairing token is not saved when Windows secure storage is unavailable', as
   );
   assert.deepEqual(await store.list(), []);
 });
+
+test('corrupted device storage is preserved and never replaced with an empty database', async (t) => {
+  const { directory, store } = await createStore(mockSafeStorage());
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const file = path.join(directory, 'devices.json');
+  const corrupted = '{"devices": broken';
+  await (await import('node:fs/promises')).writeFile(file, corrupted, 'utf8');
+  await assert.rejects(() => store.list(), /poškozený/i);
+  assert.equal(await readFile(file, 'utf8'), corrupted);
+});
+
+test('failed device-store writes do not leak uncommitted changes into the cache', async (t) => {
+  const { directory, store } = await createStore(mockSafeStorage());
+  t.after(() => rm(directory, { recursive: true, force: true }));
+
+  await store.save({ host: '192.168.1.25', name: 'Existing TV' });
+  store.write = async () => { throw new Error('disk full'); };
+
+  await assert.rejects(
+    () => store.save({ host: '192.168.1.26', name: 'Uncommitted TV' }),
+    /disk full/
+  );
+  const devices = await store.list();
+  assert.equal(devices.length, 1);
+  assert.equal(devices[0].host, '192.168.1.25');
+  assert.equal(devices.some((device) => device.host === '192.168.1.26'), false);
+});

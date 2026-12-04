@@ -46,10 +46,20 @@ jobs:
           foreach ($file in $required) {
             if (-not (Test-Path $file)) { throw "Required app source file is missing: $file" }
           }
+      - name: JavaScript syntax checks
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem 'src' -Recurse -Filter '*.js' -File)
+          foreach ($file in $files) {
+            Write-Host "Checking $($file.FullName)"
+            node --check $file.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax check failed: $($file.FullName)" }
+          }
       - name: Install dependencies
         working-directory: desktop
         run: npm install --no-audit --no-fund
-      - name: Unit tests (exactly 27 expected)
+      - name: Unit tests (exactly 35 expected)
         working-directory: desktop
         shell: pwsh
         run: |
@@ -59,8 +69,8 @@ jobs:
           $testOutput | ForEach-Object { Write-Host $_ }
           if ($exitCode -ne 0) { throw "Unit tests failed with exit code $exitCode." }
           $testText = $testOutput -join "`n"
-          if ($testText -notmatch '(?m)^1\.\.27$') {
-            throw "Expected exactly 27 discovered tests; the TAP summary was missing or had another count."
+          if ($testText -notmatch '(?m)^1\.\.35$') {
+            throw "Expected exactly 34 discovered tests; the TAP summary was missing or had another count."
           }
       - name: Build Windows installer
         working-directory: desktop
@@ -78,7 +88,7 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: samsung-tv-manager-installer-windows-v0.4.7
+          name: samsung-tv-manager-installer-windows-v0.4.8
           path: |
             desktop/dist/*.exe
             desktop/dist/SHA256SUMS.txt

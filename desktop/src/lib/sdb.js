@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parseSdbDevices, validateAppId, validateHost, validateSdbSerial } from './validation.js';
+import { parseSdbDevices, validateAppId, validateSdbSerial, validateTvHost } from './validation.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_BUFFER = 2 * 1024 * 1024;
@@ -64,15 +64,25 @@ export async function locateTools() {
 
 function quoteCmd(value) {
   const text = String(value);
-  if (/[\r\n\0"]/.test(text)) throw new Error('Neplatný argument příkazu.');
+  if (/[\r\n\0"%!]/.test(text)) throw new Error('Argument příkazu obsahuje nepodporované znaky.');
   return '"' + text + '"';
+}
+
+export function createTizenBatchCommand(tizenPath, args) {
+  const executable = String(tizenPath ?? '');
+  if (!executable || /[\r\n\0"%!"]/.test(executable)) {
+    throw new Error('Neplatná cesta k Tizen CLI.');
+  }
+  const command = '"' + executable + '" ' + args.map(quoteCmd).join(' ');
+  // cmd.exe /s /c removes one outer quote pair. Keep a second pair around
+  // the complete command so the executable and every argument stay quoted.
+  return '"' + command + '"';
 }
 
 async function runTizen(tizenPath, args, timeout = 120_000) {
   if (!tizenPath) throw new Error('Tizen CLI nebylo nalezeno. Nainstaluj Tizen Studio a TV Extension.');
   if (/\.bat$|\.cmd$/i.test(tizenPath)) {
-    const command = '"' + tizenPath + '" ' + args.map(quoteCmd).join(' ');
-    return run('cmd.exe', ['/d', '/s', '/c', command], timeout);
+    return run('cmd.exe', ['/d', '/s', '/c', createTizenBatchCommand(tizenPath, args)], timeout);
   }
   return run(tizenPath, args, timeout);
 }
@@ -101,15 +111,38 @@ export class SdbManager {
   }
 
   async connect(host) {
-    if (!validateHost(host)) throw new Error('Neplatná IP adresa TV.');
+    const targetHost = String(host ?? '').trim();
+    if (!validateTvHost(targetHost)) throw new Error('Zadej lokální IPv4 adresu televizoru.');
     if (!this.tools.sdb) await this.refreshTools();
     if (!this.tools.sdb) throw new Error('SDB nebylo nalezeno. Nainstaluj Tizen Studio a TV Extension.');
-    const serial = String(host) + ':26101';
-    const commandResult = await this.commandRunner(this.tools.sdb, ['connect', serial], 20_000);
-    const deadline = Date.now() + this.connectTimeoutMs;
+
+    const serial = targetHost + ':26101';
     let lastDevices = [];
     let lastDeviceError = null;
 
+    // Reuse an existing connection. Some SDB builds return a non-zero exit code
+    // for "already connected", even when the device is healthy.
+    try {
+      lastDevices = await this.devices();
+      const existing = lastDevices.find((entry) => entry.serial === serial);
+      if (existing?.state === 'device') {
+        return { stdout: 'Already connected to ' + serial, stderr: '', devices: lastDevices, serial, alreadyConnected: true };
+      }
+    } catch (error) {
+      lastDeviceError = error;
+    }
+
+    let commandResult = { stdout: '', stderr: '' };
+    let commandError = null;
+    try {
+      commandResult = await this.commandRunner(this.tools.sdb, ['connect', serial], 20_000);
+    } catch (error) {
+      // Do not fail immediately: an existing transport or a delayed response
+      // can make "connect" fail while the device is already becoming available.
+      commandError = error;
+    }
+
+    const deadline = Date.now() + this.connectTimeoutMs;
     do {
       try {
         lastDevices = await this.devices();
@@ -119,21 +152,24 @@ export class SdbManager {
       }
       const device = lastDevices.find((entry) => entry.serial === serial);
       if (device?.state === 'device') {
-        return { ...commandResult, devices: lastDevices, serial };
+        return { ...commandResult, devices: lastDevices, serial, alreadyConnected: false };
       }
       if (Date.now() >= deadline) break;
       await this.sleep(this.pollIntervalMs);
     } while (true);
 
     const device = lastDevices.find((entry) => entry.serial === serial);
-    if (lastDeviceError && !device) {
-      throw new Error('SDB se sice spustilo, ale stav zařízení se nepodařilo ověřit: ' + lastDeviceError.message);
-    }
     if (device?.state === 'unauthorized') {
       throw new Error('Televizor odmítl SDB autorizaci. Zkontroluj Developer Mode, IP tohoto počítače a potvrď případný požadavek na TV.');
     }
     if (device?.state === 'offline') {
       throw new Error('Televizor se v SDB hlásí jako offline. Restartuj TV po nastavení Developer Mode a zkus připojení znovu.');
+    }
+    if (lastDeviceError && !device) {
+      throw new Error('SDB se sice spustilo, ale stav zařízení se nepodařilo ověřit: ' + lastDeviceError.message);
+    }
+    if (commandError) {
+      throw new Error('SDB connect selhalo: ' + commandError.message);
     }
     throw new Error('SDB příkaz byl odeslán, ale televizor ' + serial + ' se nepotvrdil jako online zařízení. Ověř Developer Mode, IP počítače a restart televizoru.');
   }

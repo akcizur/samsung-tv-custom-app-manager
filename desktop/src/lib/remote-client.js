@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { Buffer } from 'node:buffer';
 import { createRequire } from 'node:module';
-import { createRemoteCommand, validateHost } from './validation.js';
+import { createRemoteCommand, validateTvHost } from './validation.js';
 
 const require = createRequire(import.meta.url);
 let DefaultWebSocket;
@@ -34,7 +34,7 @@ export class SamsungRemoteClient extends EventEmitter {
 
   async connect({ host, token = '' }) {
     const ip = String(host ?? '').trim();
-    if (!validateHost(ip)) throw new Error('Zadej platnou IP adresu nebo název zařízení.');
+    if (!validateTvHost(ip)) throw new Error('Zadej lokální IPv4 adresu televizoru (10.x, 172.16–31.x, 192.168.x nebo 169.254.x).');
 
     this.disconnect();
     this.host = ip;
@@ -55,6 +55,7 @@ export class SamsungRemoteClient extends EventEmitter {
         if (error) {
           this.connected = false;
           if (this.socket === activeSocket) this.socket = null;
+          if (this.host === ip) this.host = null;
           if (activeSocket && activeSocket.readyState < (this.WebSocketImpl.CLOSING ?? 2)) {
             try { activeSocket.close(1000, 'Connection failed'); } catch { /* socket already closed */ }
           }
@@ -173,6 +174,15 @@ export class SamsungRemoteClient extends EventEmitter {
 
       openEndpoint(0);
     });
+  }
+
+  isConnected(host = this.host) {
+    return Boolean(
+      this.connected
+      && this.host === host
+      && this.socket
+      && this.socket.readyState === (this.WebSocketImpl.OPEN ?? 1)
+    );
   }
 
   sendKey(key) {

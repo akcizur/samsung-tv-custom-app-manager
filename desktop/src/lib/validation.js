@@ -1,12 +1,25 @@
+function parseIPv4(value) {
+  const parts = String(value ?? '').split('.');
+  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part) || Number(part) > 255 || String(Number(part)) !== part)) return null;
+  return parts.map(Number);
+}
+
 export function validateHost(value) {
   const host = String(value ?? '').trim();
   if (!host || host.length > 253 || /[\s/:\\]/.test(host)) return false;
-  if (/^[0-9.]+$/.test(host)) {
-    const parts = host.split('.');
-    return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
-  }
+  if (/^[0-9.]+$/.test(host)) return parseIPv4(host) !== null;
   const labels = host.replace(/\.$/, '').split('.');
   return labels.every((label) => label.length > 0 && label.length <= 63 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label));
+}
+
+export function validateTvHost(value) {
+  const parts = parseIPv4(String(value ?? ''));
+  if (!parts) return false;
+  const [a, b] = parts;
+  return a === 10
+    || (a === 172 && b >= 16 && b <= 31)
+    || (a === 192 && b === 168)
+    || (a === 169 && b === 254);
 }
 
 export const REMOTE_KEYS = Object.freeze({
@@ -43,11 +56,10 @@ export function parseSdbDevices(output) {
     }).filter(Boolean);
 }
 
-
 export function validateSdbSerial(value) {
-  const serial = String(value ?? '').trim();
+  const serial = String(value ?? '');
   const match = /^(\d{1,3}(?:\.\d{1,3}){3}):26101$/.exec(serial);
-  return Boolean(match && validateHost(match[1]));
+  return Boolean(match && validateTvHost(match[1]));
 }
 
 export function validateAppId(value) {
