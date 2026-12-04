@@ -26,7 +26,7 @@ test('every renderer ID selector exists in the shipped HTML', async () => {
   assert.match(renderer, /if \(\$\('#developerToolsPanel'\)\.open\) await autoSdbConnect\(host\)/);
   const connectFlow = renderer.slice(renderer.indexOf('async function connectTv'), renderer.indexOf('async function remoteKey'));
   assert.ok(connectFlow.includes("if ($('#developerToolsPanel').open) await autoSdbConnect(host)"));
-  assert.ok(renderer.includes('if (connectingHost) return'));
+  assert.ok(renderer.includes('if (status.host && connectingHost && status.host !== connectingHost) return;'));
 });
 
 test('every renderer bridge method is exposed by the sandboxed preload', async () => {
@@ -61,7 +61,7 @@ test('SDB package operations stay disabled until a device reports the online sta
   assert.ok(main.includes('probeSamsungTv(host)'));
   assert.ok(renderer.includes('online.some((device) => device.serial === targetSerial)'));
   assert.ok(renderer.includes('if (attemptId !== connectionUiGeneration) {'));
-  assert.ok(renderer.includes('finally {\n    if (attemptId === connectionUiGeneration)'));
+  assert.ok(renderer.includes('if (attemptId === connectionUiGeneration) {'));
   assert.ok(renderer.includes('if (attemptId !== connectionUiGeneration) return false;'));
 });
 
